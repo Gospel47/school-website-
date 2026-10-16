@@ -1,0 +1,30 @@
+SCHOOL AUTHENTICATION UPDATE
+
+Replace/add these files in your project:
+
+1. server/server.js
+2. server/database.js
+3. admin-dashboard.html
+4. admin-login.html
+5. teacher-login.html
+6. teacher-dashboard.html
+7. js/admin-auth.js
+8. js/teacher-login.js
+9. js/teacher-dashboard.js
+
+Admin development login:
+Username: admin
+Password: Admin123
+
+Flow:
+Admin Login -> Admin Dashboard -> Teachers -> Add Teacher
+Admin-created teacher -> Teacher Login -> Teacher Dashboard
+
+Important:
+- Keep your existing js/admin.js.
+- Keep your existing css/style.css.
+- The existing student login is not replaced.
+- Restart Node after replacing server files:
+  node server/server.js
+- Use http://localhost:3000/admin-login.html
+- Use http://localhost:3000/teacher-login.html

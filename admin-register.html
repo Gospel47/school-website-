@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Administrator Registration | Peniel International School</title>
+        <link rel="stylesheet" href="css/style.css">
+        <style>
+            :root{--navy:#102f55;--blue:#1759a5;--muted:#5d7898;--field:#e8f0fd;--line:#dce7f5}*{box-sizing:border-box}body.auth-page{margin:0;min-height:100vh;background:#f7f9fc;color:var(--navy);font-family:Arial,Helvetica,sans-serif}.auth-layout{min-height:100vh;max-width:1600px;margin:auto;display:grid;grid-template-columns:1.02fr .98fr;align-items:center;gap:6%;padding:0 7.2%}.auth-intro{padding:48px 0}.portal-label{font-size:19px;letter-spacing:3px;font-weight:800;color:var(--blue);margin:0 0 30px}.auth-intro h1{font-size:clamp(48px,5.2vw,80px);line-height:1.13;letter-spacing:-2px;margin:0 0 28px;font-weight:800}.intro-copy{font-size:22px;line-height:1.65;color:var(--muted);max-width:620px;margin:0 0 54px}.benefits{display:grid;gap:28px}.benefit{display:flex;gap:20px;align-items:flex-start}.check-icon{flex:0 0 54px;height:54px;border-radius:17px;background:#e8f2ff;color:#1262bc;display:grid;place-items:center;font-size:30px}.benefit h2{font-size:25px;margin:0 0 5px}.benefit p{font-size:17px;line-height:1.5;color:var(--muted);margin:0;max-width:440px}.auth-card{width:100%;max-width:570px;justify-self:end;background:white;border:1px solid #e4eaf2;border-radius:36px;padding:44px 60px 56px;box-shadow:0 24px 60px rgba(23,54,91,.12)}.avatar{width:80px;height:80px;border-radius:50%;background:#e8f2ff;color:#4c2b81;display:grid;place-items:center;margin:-4px auto 28px}.avatar svg{width:38px;height:38px}.auth-heading{text-align:center;margin-bottom:32px}.auth-heading h2{font-size:32px;margin:0 0 16px;font-weight:800}.auth-heading p{font-size:17px;color:var(--muted);margin:0}.auth-form{display:grid;gap:20px}.field label{display:block;font-weight:700;font-size:15px;margin:0 0 12px}.field input{width:100%;height:67px;border:1px solid #dce6f5;border-radius:18px;background:var(--field);padding:0 21px;color:#102f55;font-size:16px;outline:none}.field input:focus{border-color:#2c70c5;box-shadow:0 0 0 3px #dcecff}.password-wrap{position:relative}.password-wrap input{padding-right:78px}.show-password{position:absolute;top:50%;right:20px;transform:translateY(-50%);border:none;background:transparent;color:var(--blue);font-weight:800;font-size:13px;letter-spacing:2px;text-transform:uppercase;cursor:pointer}.form-options{display:flex;align-items:center;justify-content:space-between;margin-top:4px}.remember{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}.text-link{color:var(--blue);text-decoration:none;font-weight:700;font-size:15px}.auth-error{color:#b42318;font-size:15px;text-align:center;margin-top:4px}.sign-in{height:67px;border-radius:18px;border:none;background:var(--blue);color:white;font-size:18px;font-weight:800;letter-spacing:4px;text-transform:uppercase;cursor:pointer;transition:background .2s}.sign-in:hover{background:#144b8d}.sign-in:disabled{opacity:.7}.auth-footer{text-align:center;margin-top:30px;display:grid;gap:8px;font-size:15px;color:var(--muted)}.auth-footer a{color:var(--blue);text-decoration:none;font-weight:700}img.logo-mark{object-fit:contain;background:transparent}
+        </style>
+    </head>
+    <body class="auth-page">
+        <main class="auth-layout">
+            <section class="auth-intro">
+                <div class="school-logo" style="display:flex; align-items:center; gap:12px; margin-bottom:30px;">
+                    <img class="logo-mark" src="assets/Peniel%20International%20School%20Emblem.png" alt="Peniel International School logo" style="width:56px; height:56px; border-radius:14px;">
+                    <span class="logo-text">
+                        <strong style="color:var(--dark-blue); font-size:18px;">Peniel International School</strong>
+                        <small style="color:var(--gray); font-size:12px; display:block;">Creche • Nursery • Primary</small>
+                    </span>
+                </div>
+                <p class="portal-label">SCHOOL ADMIN PORTAL</p>
+                <h1>Create<br>Admin<br>Account.</h1>
+                <p class="intro-copy">Set up an administrator account to manage school operations securely.</p>
+            </section>
+            <section class="auth-card">
+                <div class="avatar" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.2 0-7.5 2.2-7.5 5v2h15v-2c0-2.8-3.3-5-7.5-5Z"/>
+                    </svg>
+                </div>
+                <header class="auth-heading">
+                    <h2>Administrator Registration</h2>
+                    <p>Create your administrator credentials.</p>
+                </header>
+                <form id="admin-register-form" class="auth-form">
+                    <div class="field">
+                        <label for="admin-fullname">Full Name</label>
+                        <input id="admin-fullname" type="text" placeholder="Enter full name" autocomplete="name" required>
+                    </div>
+                    <div class="field">
+                        <label for="admin-username">Username</label>
+                        <input id="admin-username" type="text" placeholder="Enter username" autocomplete="username" required>
+                    </div>
+                    <div class="field">
+                        <label for="admin-password">Password</label>
+                        <div class="password-wrap">
+                            <input id="admin-password" type="password" placeholder="Enter password (min 6)" minlength="6" autocomplete="new-password" required>
+                            <button class="show-password" type="button" data-password="admin-password">Show</button>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="admin-confirm">Confirm Password</label>
+                        <div class="password-wrap">
+                            <input id="admin-confirm" type="password" placeholder="Confirm password" minlength="6" autocomplete="new-password" required>
+                            <button class="show-password" type="button" data-password="admin-confirm">Show</button>
+                        </div>
+                    </div>
+                    <div id="admin-register-message" class="auth-error" aria-live="polite"></div>
+                    <button class="sign-in" type="submit">Create Account</button>
+                </form>
+                <footer class="auth-footer">
+                    <a href="admin-login.html">← Back to Admin Login</a>
+                </footer>
+            </section>
+        </main>
+        <script>
+            document.querySelectorAll('[data-password]').forEach(button => {
+                button.addEventListener('click', () => {
+                    const input = document.getElementById(button.dataset.password);
+                    const reveal = input.type === 'password';
+                    input.type = reveal ? 'text' : 'password';
+                    button.textContent = reveal ? 'Hide' : 'Show';
+                });
+            });
+            document.getElementById('admin-register-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const msg = document.getElementById('admin-register-message');
+                const submit = e.currentTarget.querySelector('button[type=submit]');
+                const fullname = document.getElementById('admin-fullname').value.trim();
+                const username = document.getElementById('admin-username').value.trim();
+                const password = document.getElementById('admin-password').value;
+                const confirm = document.getElementById('admin-confirm').value;
+                if (!fullname || !username || !password || !confirm) {
+                    msg.textContent = 'Please fill in all fields.';
+                    return;
+                }
+                if (password.length < 6) {
+                    msg.textContent = 'Password must be at least 6 characters.';
+                    return;
+                }
+                if (password !== confirm) {
+                    msg.textContent = 'Passwords do not match.';
+                    return;
+                }
+                msg.textContent = 'Creating account...';
+                submit.disabled = true;
+                try {
+                    const res = await fetch('/api/auth/admin-register', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ fullname, username, password })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        throw new Error(data.message || 'Registration failed.');
+                    }
+                    msg.textContent = 'Account created successfully. Redirecting to login...';
+                    setTimeout(() => { window.location.href = 'admin-login.html'; }, 1200);
+                } catch (err) {
+                    msg.textContent = err.message;
+                } finally {
+                    submit.disabled = false;
+                }
+            });
+        </script>
+    </body>
+</html>
