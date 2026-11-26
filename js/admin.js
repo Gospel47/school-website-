@@ -225,19 +225,6 @@ if (createStudentForm) {
     !password
 ) {
 
-    console.log("===== STUDENT FORM DEBUG =====");
-
-    console.log("First Name:", firstName);
-    console.log("Last Name:", lastName);
-    console.log("Class:", studentClass);
-    console.log("Gender:", gender);
-    console.log("Date of Birth:", dateOfBirth);
-    console.log("Admission Year:", admissionYear);
-    console.log("Student ID:", studentId);
-    console.log("Password:", password);
-
-    console.log("==============================");
-
     studentFormMessage.textContent =
         "Please provide all required student information.";
 

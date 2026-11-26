@@ -24,7 +24,7 @@
                 init.headers || (typeof input !== "string" ? input.headers : undefined)
             );
 
-            headers.set("Authorization", `Bearer ${token}`);
+            headers.set("Authorization", `Bearer ${localStorage.getItem("adminToken") || ""}`);
 
             init = {
                 ...init,

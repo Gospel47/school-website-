@@ -1,0 +1,2612 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <meta
+        name="description"
+        content="School administration dashboard"
+    >
+
+    <title>Admin Dashboard | Peniel International School</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+</head>
+
+
+<body class="admin-page">
+
+
+    <!-- =====================================================
+         ADMIN HEADER
+    ====================================================== -->
+
+    <header class="admin-header">
+
+        <div class="admin-header-inner">
+
+
+            <a
+                href="index.html"
+                class="school-logo"
+            >
+
+                <img
+                    class="logo-mark"
+                    src="assets/Peniel%20International%20School%20Emblem.png"
+                    alt="Peniel International School logo"
+                >
+
+                <span class="logo-text">
+
+                    <strong>
+                        Peniel International School
+                    </strong>
+
+                    <small>
+                        Administration
+                    </small>
+
+                </span>
+
+            </a>
+
+
+            <div class="admin-header-right">
+
+                <div class="admin-user">
+
+                    <div class="admin-avatar">
+                        AD
+                    </div>
+
+                    <div>
+
+                        <strong>
+                            Administrator
+                        </strong>
+
+                        <span>
+                            School Admin
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+                <button
+                    type="button"
+                    class="logout-button"
+                    id="admin-logout"
+                >
+                    Logout
+                </button>
+
+            </div>
+
+        </div>
+
+    </header>
+
+
+
+    <!-- =====================================================
+         ADMIN LAYOUT
+    ====================================================== -->
+
+    <div class="admin-layout">
+
+
+        <!-- =================================================
+             SIDEBAR
+        ================================================== -->
+
+        <aside class="admin-sidebar">
+
+
+            <nav
+                class="admin-navigation"
+                aria-label="Administration navigation"
+            >
+
+                <a
+                    href="#dashboard"
+                    class="admin-nav-link active"
+                >
+                    <span>⌂</span>
+                    Dashboard
+                </a>
+
+
+                <a
+                    href="#students"
+                    class="admin-nav-link"
+                >
+                    <span>♙</span>
+                    Students
+                </a>
+
+
+                <a
+                    href="#results"
+                    class="admin-nav-link"
+                >
+                    <span>▣</span>
+                    Results
+                </a>
+
+
+                <a
+                    href="#classes"
+                    class="admin-nav-link"
+                >
+                    <span>▤</span>
+                    Classes
+                </a>
+
+                <a href="#teachers" class="admin-nav-link">
+                    <span>◉</span>
+                    Teachers
+                </a>
+
+
+                <a
+                    href="#announcements"
+                    class="admin-nav-link"
+                >
+                    <span>!</span>
+                    Announcements
+                </a>
+
+
+                <a
+                    href="#newsletter"
+                    class="admin-nav-link"
+                >
+                    <span>✉</span>
+                    Newsletter
+                </a>
+
+
+                <a
+                    href="#settings"
+                    class="admin-nav-link"
+                >
+                    <span>⚙</span>
+                    Settings
+                </a>
+
+            </nav>
+
+
+            <div class="admin-sidebar-footer">
+
+                <a href="index.html">
+                    ← Back to Website
+                </a>
+
+            </div>
+
+        </aside>
+
+
+
+        <!-- =================================================
+             MAIN CONTENT
+        ================================================== -->
+
+        <main class="admin-main">
+
+
+            <!-- =============================================
+                 DASHBOARD INTRO
+            ============================================== -->
+
+            <section
+                class="admin-welcome"
+                id="dashboard"
+            >
+
+                <div>
+
+                    <span class="section-label">
+                        ADMINISTRATION
+                    </span>
+
+                    <h1>
+                        Good morning,
+                        <span>Administrator.</span>
+                    </h1>
+
+                    <p>
+                        Here's an overview of your school
+                        management system.
+                    </p>
+
+                </div>
+
+
+                <div class="admin-session">
+
+                    <span>
+                        Academic Session
+                    </span>
+
+                    <strong>
+                        2026 / 2027
+                    </strong>
+
+                </div>
+
+            </section>
+
+
+
+            <!-- =============================================
+                 STATISTICS
+            ============================================== -->
+
+            <section
+                class="admin-stat-grid"
+                aria-label="School statistics"
+            >
+
+
+                <article class="admin-stat-card">
+
+                    <div class="admin-stat-icon">
+                        ♙
+                    </div>
+
+                    <div>
+
+                        <span>
+                            Total Students
+                        </span>
+
+                       <strong id="total-students-count">0</strong>
+
+                        <small>
+                            +12 this term
+                        </small>
+
+                    </div>
+
+                </article>
+
+
+                <article class="admin-stat-card">
+
+                    <div class="admin-stat-icon">
+                        ▤
+                    </div>
+
+                    <div>
+
+                        <span>
+                            Classes
+                        </span>
+
+                        <strong id="total-classes-count">0</strong>
+
+                        <small>
+                            Creche to Primary 6
+                        </small>
+
+                    </div>
+
+                </article>
+
+
+                <article class="admin-stat-card">
+
+                    <div class="admin-stat-icon">
+                        ◉
+                    </div>
+
+                    <div>
+
+                        <span>
+                            Teachers
+                        </span>
+
+                        <strong id="total-teachers-count">—</strong>
+
+                        <small>
+                            Active teachers
+                        </small>
+
+                    </div>
+
+                </article>
+
+
+                <article class="admin-stat-card">
+
+                    <div class="admin-stat-icon">
+                        !
+                    </div>
+
+                    <div>
+
+                        <span>
+                            Pending Tasks
+                        </span>
+
+                        <strong id="pending-tasks-count">0</strong>
+
+                        <small>
+                            Require attention
+                        </small>
+
+                    </div>
+
+                </article>
+
+
+            </section>
+
+
+
+            <!-- =============================================
+                 STUDENTS
+            ============================================== -->
+
+            <section
+                class="admin-section"
+                id="students"
+            >
+
+                <div class="admin-section-header">
+
+                    <div>
+
+                        <span class="section-label">
+                            STUDENT MANAGEMENT
+                        </span>
+
+                        <h2>
+                            Students
+                        </h2>
+
+                    </div>
+
+
+                    <button
+                        type="button"
+                        class="button button-primary"
+                        id="open-student-form"
+                    >
+                        + Add Student
+                    </button>
+
+                </div>
+
+
+
+                <!-- SEARCH / FILTER -->
+
+                <div class="student-controls">
+
+                    <div class="student-search">
+
+                        <label
+                            for="student-search"
+                            class="sr-only"
+                        >
+                            Search students
+                        </label>
+
+                        <input
+                            type="search"
+                            id="student-search"
+                            placeholder="Search by name or student ID..."
+                        >
+
+                    </div>
+
+
+                    <div>
+
+                        <label
+                            for="class-filter"
+                            class="sr-only"
+                        >
+                            Filter by class
+                        </label>
+
+                        <select id="class-filter">
+
+                            <option value="all">
+                                All Classes
+                            </option>
+
+                            <option value="creche">
+                                Creche
+                            </option>
+
+                            <option value="nursery-1">
+                                Nursery 1
+                            </option>
+
+                            <option value="nursery-2">
+                                Nursery 2
+                            </option>
+
+                            <option value="primary-1">
+                                Primary 1
+                            </option>
+
+                            <option value="primary-2">
+                                Primary 2
+                            </option>
+
+                            <option value="primary-3">
+                                Primary 3
+                            </option>
+
+                            <option value="primary-4">
+                                Primary 4
+                            </option>
+
+                            <option value="primary-5">
+                                Primary 5
+                            </option>
+
+                            <option value="primary-6">
+                                Primary 6
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- STUDENT TABLE -->
+
+                <div class="admin-table-card">
+
+                    <div class="admin-table-wrapper">
+
+                        <table
+                            class="admin-table"
+                            id="students-table"
+                        >
+
+                            <thead>
+
+                                <tr>
+
+                                    <th>
+                                        Student
+                                    </th>
+
+                                    <th>
+                                        Student ID
+                                    </th>
+
+                                    <th>
+                                        Class
+                                    </th>
+
+                                    <th>
+                                        Gender
+                                    </th>
+
+                                    <th>
+                                        Status
+                                    </th>
+
+                                    <th>
+                                        Action
+                                    </th>
+
+                                </tr>
+
+                            </thead>
+
+
+                            <tbody id="students-list">
+
+
+                                <tr>
+
+                                    <td>
+
+                                        <div class="student-table-name">
+
+                                            <div class="mini-avatar">
+                                                JD
+                                            </div>
+
+                                            <strong>
+                                                John Doe
+                                            </strong>
+
+                                        </div>
+
+                                    </td>
+
+
+                                    <td>
+                                        STU-2026-001
+                                    </td>
+
+
+                                    <td>
+                                        Primary 5
+                                    </td>
+
+
+                                    <td>
+                                        Male
+                                    </td>
+
+
+                                    <td>
+
+                                        <span class="status active">
+                                            Active
+                                        </span>
+
+                                    </td>
+
+
+                                    <td>
+
+                                        <button
+                                            type="button"
+                                            class="table-action"
+                                        >
+                                            View
+                                        </button>
+
+                                    </td>
+
+                                </tr>
+
+
+
+                                <tr>
+
+                                    <td>
+
+                                        <div class="student-table-name">
+
+                                            <div class="mini-avatar">
+                                                AM
+                                            </div>
+
+                                            <strong>
+                                                Amelia Mark
+                                            </strong>
+
+                                        </div>
+
+                                    </td>
+
+
+                                    <td>
+                                        STU-2026-002
+                                    </td>
+
+
+                                    <td>
+                                        Primary 4
+                                    </td>
+
+
+                                    <td>
+                                        Female
+                                    </td>
+
+
+                                    <td>
+
+                                        <span class="status active">
+                                            Active
+                                        </span>
+
+                                    </td>
+
+
+                                    <td>
+
+                                        <button
+                                            type="button"
+                                            class="table-action"
+                                        >
+                                            View
+                                        </button>
+
+                                    </td>
+
+                                </tr>
+
+
+
+                                <tr>
+
+                                    <td>
+
+                                        <div class="student-table-name">
+
+                                            <div class="mini-avatar">
+                                                DO
+                                            </div>
+
+                                            <strong>
+                                                David Okoro
+                                            </strong>
+
+                                        </div>
+
+                                    </td>
+
+
+                                    <td>
+                                        STU-2026-003
+                                    </td>
+
+
+                                    <td>
+                                        Primary 6
+                                    </td>
+
+
+                                    <td>
+                                        Male
+                                    </td>
+
+
+                                    <td>
+
+                                        <span class="status active">
+                                            Active
+                                        </span>
+
+                                    </td>
+
+
+                                    <td>
+
+                                        <button
+                                            type="button"
+                                            class="table-action"
+                                        >
+                                            View
+                                        </button>
+
+                                    </td>
+
+                                </tr>
+
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+
+            <!-- =============================================
+                 RESULTS MANAGEMENT
+            ============================================== -->
+
+           <!-- =====================================================
+     RESULTS MANAGEMENT
+====================================================== -->
+
+<section
+    class="admin-section"
+    id="results"
+>
+
+    <div class="admin-section-header">
+
+        <div>
+
+            <span class="section-label">
+                ACADEMICS
+            </span>
+
+            <h2>
+                Results Management
+            </h2>
+
+            <p>
+                Enter, review and manage student academic results.
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <!-- =================================================
+         RESULT SELECTION
+    ================================================== -->
+
+    <div class="result-selection-card">
+
+        <div class="result-selection-header">
+
+            <div>
+
+                <h3>
+                    Select Student
+                </h3>
+
+                <p>
+                    Choose the academic session, term, class and student.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="result-selection-grid">
+
+            <div class="form-group">
+
+                <label for="result-session">
+                    Academic Session
+                </label>
+
+                <select id="result-session">
+
+                    <option value="2026 / 2027">
+                        2026 / 2027
+                    </option>
+
+                    <option value="2025 / 2026">
+                        2025 / 2026
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label for="result-term">
+                    Term
+                </label>
+
+                <select id="result-term">
+
+                    <option value="first">
+                        First Term
+                    </option>
+
+                    <option value="second">
+                        Second Term
+                    </option>
+
+                    <option value="third">
+                        Third Term
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label for="result-class">
+                    Class
+                </label>
+
+                <select id="result-class">
+
+                    <option value="">
+                        Select class
+                    </option>
+
+                    <option value="Creche">
+                        Creche
+                    </option>
+
+                    <option value="Nursery 1">
+                        Nursery 1
+                    </option>
+
+                    <option value="Nursery 2">
+                        Nursery 2
+                    </option>
+
+                    <option value="Primary 1">
+                        Primary 1
+                    </option>
+
+                    <option value="Primary 2">
+                        Primary 2
+                    </option>
+
+                    <option value="Primary 3">
+                        Primary 3
+                    </option>
+
+                    <option value="Primary 4">
+                        Primary 4
+                    </option>
+
+                    <option value="Primary 5">
+                        Primary 5
+                    </option>
+
+                    <option value="Primary 6">
+                        Primary 6
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label for="result-student">
+                    Student
+                </label>
+
+                <select id="result-student">
+
+                    <option value="">
+                        Select student
+                    </option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =================================================
+         EMPTY STATE
+         Nothing is editable until a student is selected.
+    ================================================== -->
+
+    <div
+        class="admin-empty-card"
+        id="results-empty-state"
+    >
+
+        <div class="admin-empty-icon">
+            ▣
+        </div>
+
+        <h3>
+            Select a student to begin
+        </h3>
+
+        <p>
+            Choose the academic session, term, class and student above.
+            The result sheet will appear here when a student is selected.
+        </p>
+
+    </div>
+
+
+    <!-- =================================================
+         STUDENT RESULT EDITOR
+         Hidden until a student is selected.
+    ================================================== -->
+
+    <div
+        id="student-result-editor"
+        style="display: none;"
+    >
+
+
+        <!-- ================================================
+             STUDENT RESULT HEADER
+        ================================================= -->
+
+        <div
+            class="student-result-header"
+            id="student-result-header"
+        >
+
+            <div class="result-student-info">
+
+                <div
+                    class="result-avatar"
+                    id="result-student-avatar"
+                >
+                    —
+                </div>
+
+                <div>
+
+                    <span>
+                        Student
+                    </span>
+
+                    <h3 id="result-student-name">
+                        —
+                    </h3>
+
+                    <p id="result-student-details">
+                        —
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="result-term-info">
+
+                <span id="result-term-label">
+                    First Term
+                </span>
+
+                <strong id="result-session-label">
+                    2026 / 2027
+                </strong>
+
+            </div>
+
+        </div>
+
+
+        <!-- ================================================
+             RESULT TABLE
+        ================================================= -->
+
+        <div class="result-table-card">
+
+            <div class="result-table-wrapper">
+
+                <table class="result-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>
+                                Subject
+                            </th>
+
+                            <th>
+                                CA
+                                <small>
+                                    / 40
+                                </small>
+                            </th>
+
+                            <th>
+                                Exam
+                                <small>
+                                    / 60
+                                </small>
+                            </th>
+
+                            <th>
+                                Total
+                                <small>
+                                    / 100
+                                </small>
+                            </th>
+
+                            <th>
+                                Grade
+                            </th>
+
+                            <th>
+                                Remark
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody id="result-rows">
+
+                        <!--
+                            These rows are intentionally blank.
+                            The administrator enters CA and Exam scores.
+                            Total, Grade and Remark are calculated by JavaScript.
+                        -->
+
+                        <tr data-subject="Mathematics">
+
+                            <td>
+                                <strong>
+                                    Mathematics
+                                </strong>
+                            </td>
+
+                            <td>
+                                <input
+                                    type="number"
+                                    class="score-input ca-score"
+                                    min="0"
+                                    max="40"
+                                    step="1"
+                                    placeholder="0"
+                                    aria-label="Mathematics CA score"
+                                >
+                            </td>
+
+                            <td>
+                                <input
+                                    type="number"
+                                    class="score-input exam-score"
+                                    min="0"
+                                    max="60"
+                                    step="1"
+                                    placeholder="0"
+                                    aria-label="Mathematics exam score"
+                                >
+                            </td>
+
+                            <td>
+                                <strong class="total-score">
+                                    —
+                                </strong>
+                            </td>
+
+                            <td>
+                                <span class="grade">
+                                    —
+                                </span>
+                            </td>
+
+                            <td>
+                                <span class="remark">
+                                    —
+                                </span>
+                            </td>
+
+                        </tr>
+
+
+                        <tr data-subject="English Language">
+
+                            <td>
+                                <strong>
+                                    English Language
+                                </strong>
+                            </td>
+
+                            <td>
+                                <input
+                                    type="number"
+                                    class="score-input ca-score"
+                                    min="0"
+                                    max="40"
+                                    step="1"
+                                    placeholder="0"
+                                    aria-label="English Language CA score"
+                                >
+                            </td>
+
+                            <td>
+                                <input
+                                    type="number"
+                                    class="score-input exam-score"
+                                    min="0"
+                                    max="60"
+                                    step="1"
+                                    placeholder="0"
+                                    aria-label="English Language exam score"
+                                >
+                            </td>
+
+                            <td>
+                                <strong class="total-score">
+                                    —
+                                </strong>
+                            </td>
+
+                            <td>
+                                <span class="grade">
+                                    —
+                                </span>
+                            </td>
+
+                            <td>
+                                <span class="remark">
+                                    —
+                                </span>
+                            </td>
+
+                        </tr>
+
+
+                        <tr data-subject="Basic Science">
+
+                            <td>
+                                <strong>
+                                    Basic Science
+                                </strong>
+                            </td>
+
+                            <td>
+                                <input
+                                    type="number"
+                                    class="score-input ca-score"
+                                    min="0"
+                                    max="40"
+                                    step="1"
+                                    placeholder="0"
+                                    aria-label="Basic Science CA score"
+                                >
+                            </td>
+
+                            <td>
+                                <input
+                                    type="number"
+                                    class="score-input exam-score"
+                                    min="0"
+                                    max="60"
+                                    step="1"
+                                    placeholder="0"
+                                    aria-label="Basic Science exam score"
+                                >
+                            </td>
+
+                            <td>
+                                <strong class="total-score">
+                                    —
+                                </strong>
+                            </td>
+
+                            <td>
+                                <span class="grade">
+                                    —
+                                </span>
+                            </td>
+
+                            <td>
+                                <span class="remark">
+                                    —
+                                </span>
+                            </td>
+
+                        </tr>
+
+
+                        <tr data-subject="Social Studies">
+
+                            <td>
+                                <strong>
+                                    Social Studies
+                                </strong>
+                            </td>
+
+                            <td>
+                                <input
+                                    type="number"
+                                    class="score-input ca-score"
+                                    min="0"
+                                    max="40"
+                                    step="1"
+                                    placeholder="0"
+                                    aria-label="Social Studies CA score"
+                                >
+                            </td>
+
+                            <td>
+                                <input
+                                    type="number"
+                                    class="score-input exam-score"
+                                    min="0"
+                                    max="60"
+                                    step="1"
+                                    placeholder="0"
+                                    aria-label="Social Studies exam score"
+                                >
+                            </td>
+
+                            <td>
+                                <strong class="total-score">
+                                    —
+                                </strong>
+                            </td>
+
+                            <td>
+                                <span class="grade">
+                                    —
+                                </span>
+                            </td>
+
+                            <td>
+                                <span class="remark">
+                                    —
+                                </span>
+                            </td>
+
+                        </tr>
+
+
+                        <tr data-subject="Computer Studies">
+
+                            <td>
+                                <strong>
+                                    Computer Studies
+                                </strong>
+                            </td>
+
+                            <td>
+                                <input
+                                    type="number"
+                                    class="score-input ca-score"
+                                    min="0"
+                                    max="40"
+                                    step="1"
+                                    placeholder="0"
+                                    aria-label="Computer Studies CA score"
+                                >
+                            </td>
+
+                            <td>
+                                <input
+                                    type="number"
+                                    class="score-input exam-score"
+                                    min="0"
+                                    max="60"
+                                    step="1"
+                                    placeholder="0"
+                                    aria-label="Computer Studies exam score"
+                                >
+                            </td>
+
+                            <td>
+                                <strong class="total-score">
+                                    —
+                                </strong>
+                            </td>
+
+                            <td>
+                                <span class="grade">
+                                    —
+                                </span>
+                            </td>
+
+                            <td>
+                                <span class="remark">
+                                    —
+                                </span>
+                            </td>
+
+                        </tr>
+
+
+                        <tr data-subject="Verbal Reasoning">
+
+                            <td>
+                                <strong>
+                                    Verbal Reasoning
+                                </strong>
+                            </td>
+
+                            <td>
+                                <input
+                                    type="number"
+                                    class="score-input ca-score"
+                                    min="0"
+                                    max="40"
+                                    step="1"
+                                    placeholder="0"
+                                    aria-label="Verbal Reasoning CA score"
+                                >
+                            </td>
+
+                            <td>
+                                <input
+                                    type="number"
+                                    class="score-input exam-score"
+                                    min="0"
+                                    max="60"
+                                    step="1"
+                                    placeholder="0"
+                                    aria-label="Verbal Reasoning exam score"
+                                >
+                            </td>
+
+                            <td>
+                                <strong class="total-score">
+                                    —
+                                </strong>
+                            </td>
+
+                            <td>
+                                <span class="grade">
+                                    —
+                                </span>
+                            </td>
+
+                            <td>
+                                <span class="remark">
+                                    —
+                                </span>
+                            </td>
+
+                        </tr>
+
+
+                        <tr data-subject="Quantitative Reasoning">
+
+                            <td>
+                                <strong>
+                                    Quantitative Reasoning
+                                </strong>
+                            </td>
+
+                            <td>
+                                <input
+                                    type="number"
+                                    class="score-input ca-score"
+                                    min="0"
+                                    max="40"
+                                    step="1"
+                                    placeholder="0"
+                                    aria-label="Quantitative Reasoning CA score"
+                                >
+                            </td>
+
+                            <td>
+                                <input
+                                    type="number"
+                                    class="score-input exam-score"
+                                    min="0"
+                                    max="60"
+                                    step="1"
+                                    placeholder="0"
+                                    aria-label="Quantitative Reasoning exam score"
+                                >
+                            </td>
+
+                            <td>
+                                <strong class="total-score">
+                                    —
+                                </strong>
+                            </td>
+
+                            <td>
+                                <span class="grade">
+                                    —
+                                </span>
+                            </td>
+
+                            <td>
+                                <span class="remark">
+                                    —
+                                </span>
+                            </td>
+
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+
+            <!-- ================================================
+                 RESULT SUMMARY
+            ================================================= -->
+
+            <div class="result-summary">
+
+                <div>
+
+                    <span>
+                        Average Score
+                    </span>
+
+                    <strong id="result-average">
+                        —
+                    </strong>
+
+                </div>
+
+
+                <div>
+
+                    <span>
+                        Overall Grade
+                    </span>
+
+                    <strong id="result-overall-grade">
+                        —
+                    </strong>
+
+                </div>
+
+
+                <div>
+
+                    <span>
+                        Position
+                    </span>
+
+                    <strong id="result-position">
+                        —
+                    </strong>
+
+                </div>
+
+
+                <div>
+
+                    <span>
+                        Subjects
+                    </span>
+
+                    <strong id="result-subject-count">
+                        7
+                    </strong>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- ================================================
+             RESULT HISTORY
+        ================================================= -->
+
+        <div class="result-history-card">
+
+            <div class="admin-section-header">
+
+                <div>
+
+                    <span class="section-label">
+                        RESULT HISTORY
+                    </span>
+
+                    <h3>
+                        Saved Results
+                    </h3>
+
+                    <p>
+                        Previous terms and sessions remain separate and are never overwritten by a new term.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div
+                class="result-history-list"
+                id="result-history-list"
+            >
+
+                <div class="admin-empty-card">
+
+                    <p>
+                        No previous results found for this student.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- ================================================
+             RESULT ACTIONS
+        ================================================= -->
+
+        <div class="result-actions">
+
+            <button
+                type="button"
+                class="button button-secondary"
+                id="save-result"
+            >
+                Save Draft
+            </button>
+
+
+            <button
+                type="button"
+                class="button button-primary"
+                id="publish-result"
+            >
+                Publish Result
+            </button>
+
+        </div>
+
+
+        <div
+            class="result-message"
+            id="result-message"
+            aria-live="polite"
+        ></div>
+
+    </div>
+
+</section>
+
+
+<!-- =============================================
+                 CLASSES
+            ============================================== -->
+
+            <section
+                class="admin-section"
+                id="classes"
+            >
+
+                <div class="admin-section-header">
+
+                    <div>
+
+                        <span class="section-label">
+                            SCHOOL STRUCTURE
+                        </span>
+
+                        <h2>
+                            Classes
+                        </h2>
+
+                    </div>
+
+                </div>
+
+
+                <div class="class-grid">
+
+
+                    <article class="class-card" data-class="Creche">
+
+                        <span>
+                            Early Years
+                        </span>
+
+                        <h3>
+                            Creche
+                        </h3>
+
+                        <p>
+    <span
+        class="class-student-count"
+        data-class="Creche"
+    >
+        0
+    </span>
+    students
+</p>
+                    </article>
+
+
+                    <article class="class-card">
+
+                        <span>
+                            Early Years
+                        </span>
+
+                        <h3>
+                            Nursery 1
+                        </h3>
+
+                        <p>
+    <span
+        class="class-student-count"
+        data-class="Nursery 1"
+    >
+        0
+    </span>
+    students
+</p>
+
+                    </article>
+
+
+                    <article class="class-card" data-class="Nursery 2">
+
+                        <span>
+                            Early Years
+                        </span>
+
+                        <h3>
+                            Nursery 2
+                        </h3>
+
+                        <p>
+    <span
+        class="class-student-count"
+        data-class="Nursery 2"
+    >
+        0
+    </span>
+    students
+</p>
+
+                    </article>
+
+
+                    <article class="class-card" data-class="Primary 1">
+
+                        <span>
+                            Primary
+                        </span>
+
+                        <h3>
+                            Primary 1
+                        </h3>
+
+                        <p>
+    <span
+        class="class-student-count"
+        data-class="Primary 1"
+    >
+        0
+    </span>
+    students
+</p>
+
+                    </article>
+
+
+                    <article class="class-card" data-class="Primary 2">
+
+                        <span>
+                            Primary
+                        </span>
+
+                        <h3>
+                            Primary 2
+                        </h3>
+
+                        <p>
+    <span
+        class="class-student-count"
+        data-class="Primary 2"
+    >
+        0
+    </span>
+    students
+</p>
+
+                    </article>
+
+
+                    <article class="class-card" data-class="Primary 3">
+
+                        <span>
+                            Primary
+                        </span>
+
+                        <h3>
+                            Primary 3
+                        </h3>
+
+                        <p>
+    <span
+        class="class-student-count"
+        data-class="Primary 3 "
+    >
+        0
+    </span>
+    students
+</p>
+
+                    </article>
+
+
+                    <article class="class-card" data-class="Primary 4">
+
+                        <span>
+                            Primary
+                        </span>
+
+                        <h3>
+                            Primary 4
+                        </h3>
+
+                        <p>
+    <span
+        class="class-student-count"
+        data-class="Primary 4"
+    >
+        0
+    </span>
+    students
+</p>
+
+                    </article>
+
+
+                    <article class="class-card" data-class="Primary 5">
+
+                        <span>
+                            Primary
+                        </span>
+
+                        <h3>
+                            Primary 5
+                        </h3>
+
+                        <p>
+    <span
+        class="class-student-count"
+        data-class="Primary 5"
+    >
+        0
+    </span>
+    students
+</p>
+
+                    </article>
+
+
+                    <article class="class-card" data-class="Primary 6">
+
+                        <span>
+                            Primary
+                        </span>
+
+                        <h3>
+                            Primary 6
+                        </h3>
+
+                        <p>
+    <span
+        class="class-student-count"
+        data-class="Primary 6"
+    >
+        
+    </span>
+    students
+</p>
+
+                    </article>
+
+
+                </div>
+
+                <div
+    class="class-student-panel"
+    id="class-student-panel"
+    hidden
+>
+
+    <div class="class-student-panel-header">
+
+        <div>
+            <span class="section-label">
+                CLASS STUDENTS
+            </span>
+
+            <h3 id="selected-class-title">
+                Select a class
+            </h3>
+
+            <p id="selected-class-count">
+                0 students
+            </p>
+        </div>
+
+        <button
+            type="button"
+            id="close-class-students"
+            class="table-action"
+        >
+            Close
+        </button>
+
+    </div>
+
+
+    <div
+        class="class-student-list"
+        id="class-student-list"
+    ></div>
+
+</div>
+
+            </section>
+
+
+
+
+            <!-- =============================================
+                 TEACHERS
+            ============================================== -->
+                        <!-- =============================================
+                 ADMISSIONS
+            ============================================== -->
+
+            <section class="admin-section" id="admissions">
+                <div class="admin-section-header">
+                    <div>
+                        <span class="section-label">ADMISSIONS</span>
+                        <h2>Admission Applications</h2>
+                        <p>Review and manage incoming admission applications.</p>
+                    </div>
+                </div>
+
+                <div class="student-controls">
+                    <div class="student-search">
+                        <label for="admission-search" class="sr-only">Search applications</label>
+                        <input type="search" id="admission-search" placeholder="Search by child name, parent, phone or application ID...">
+                    </div>
+                </div>
+
+                <div class="admin-table-card">
+                    <div class="admin-table-wrapper">
+                        <table class="admin-table" id="admissions-table">
+                            <thead>
+                                <tr>
+                                    <th>Application ID</th>
+                                    <th>Child</th>
+                                    <th>Class Applied</th>
+                                    <th>Parent</th>
+                                    <th>Phone</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admissions-list">
+                                <tr>
+                                    <td colspan="7">Loading applications...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+
+            <section class="admin-section" id="teachers">
+
+                <div class="admin-section-header">
+                    <div>
+                        <span class="section-label">STAFF MANAGEMENT</span>
+                        <h2>Teachers</h2>
+                        <p>Create and manage teacher accounts.</p>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="button button-primary"
+                        id="open-teacher-form"
+                    >
+                        + Add Teacher
+                    </button>
+                </div>
+
+                <div class="student-controls">
+                    <div class="student-search">
+                        <label for="teacher-search" class="sr-only">
+                            Search teachers
+                        </label>
+                        <input
+                            type="search"
+                            id="teacher-search"
+                            placeholder="Search by name, ID, class or subject..."
+                        >
+                    </div>
+                </div>
+
+                <div class="admin-table-card">
+                    <div class="admin-table-wrapper">
+                        <table class="admin-table" id="teachers-table">
+                            <thead>
+                                <tr>
+                                    <th>Teacher</th>
+                                    <th>Teacher ID</th>
+                                    <th>Class</th>
+                                    <th>Subject</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="teachers-list">
+                                <tr>
+                                    <td colspan="5">Loading teachers...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- =============================================
+                 ANNOUNCEMENTS
+            ============================================== -->
+
+            <section
+                class="admin-section"
+                id="announcements"
+            >
+
+                <div class="admin-section-header">
+
+                    <div>
+
+                        <span class="section-label">
+                            COMMUNICATION
+                        </span>
+
+                        <h2>
+                            Announcements
+                        </h2>
+
+                    </div>
+
+
+                    <button
+                        type="button"
+                        class="button button-primary"
+                    >
+                        + New Announcement
+                    </button>
+
+                </div>
+
+
+                <div class="admin-empty-card">
+
+                    <div class="admin-empty-icon">
+                        !
+                    </div>
+
+                    <h3>
+                        Manage School Announcements
+                    </h3>
+
+                    <p>
+                        Create announcements that can be
+                        displayed to students and parents.
+                    </p>
+
+                </div>
+
+            </section>
+
+
+
+            <!-- =============================================
+                 NEWSLETTER
+            ============================================== -->
+
+            <section
+                class="admin-section"
+                id="newsletter"
+            >
+
+                <div class="admin-section-header">
+
+                    <div>
+
+                        <span class="section-label">
+                            COMMUNICATION
+                        </span>
+
+                        <h2>
+                            Newsletter
+                        </h2>
+
+                    </div>
+
+                </div>
+
+
+                <div class="newsletter-admin-card">
+
+                    <div>
+
+                        <h3>
+                            School Newsletter
+                        </h3>
+
+                        <p>
+                            Prepare and manage newsletters
+                            for parents and the school community.
+                        </p>
+
+                    </div>
+
+
+                    <button
+                        type="button"
+                        class="button button-primary"
+                    >
+                        Create Newsletter
+                    </button>
+
+                </div>
+
+            </section>
+
+
+
+            <!-- =============================================
+                 SETTINGS
+            ============================================== -->
+
+            <section
+                class="admin-section"
+                id="settings"
+            >
+
+                <div class="admin-section-header">
+
+                    <div>
+
+                        <span class="section-label">
+                            SYSTEM
+                        </span>
+
+                        <h2>
+                            Settings
+                        </h2>
+
+                    </div>
+
+                </div>
+
+
+                <div class="admin-settings-card">
+
+                    <div>
+
+                        <strong>
+                            School Information
+                        </strong>
+
+                        <p>
+                            Manage school name, contact
+                            information and academic settings.
+                        </p>
+
+                    </div>
+
+
+                    <button
+                        type="button"
+                        class="text-button"
+                    >
+                        Manage →
+                    </button>
+
+                </div>
+
+
+                <div class="admin-settings-card">
+
+                    <div>
+
+                        <strong>
+                            Account Security
+                        </strong>
+
+                        <p>
+                            Manage administrator password
+                            and security settings.
+                        </p>
+
+                    </div>
+
+
+                    <button
+                        type="button"
+                        class="text-button"
+                    >
+                        Manage →
+                    </button>
+
+                </div>
+
+            </section>
+
+
+        </main>
+
+    </div>
+
+
+
+    <!-- =====================================================
+         CREATE STUDENT MODAL
+    ====================================================== -->
+
+    <div
+        class="modal"
+        id="student-modal"
+        aria-hidden="true"
+    >
+
+        <div
+            class="modal-overlay"
+            id="modal-overlay"
+        ></div>
+
+
+        <section
+            class="student-modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="student-modal-title"
+        >
+
+            <div class="modal-header">
+
+                <div>
+
+                    <span class="section-label">
+                        STUDENT MANAGEMENT
+                    </span>
+
+                    <h2 id="student-modal-title">
+                        Create Student Account
+                    </h2>
+
+                    <p>
+                        Enter the student's information below.
+                    </p>
+
+                </div>
+
+
+                <button
+                    type="button"
+                    class="modal-close"
+                    id="close-student-modal"
+                    aria-label="Close"
+                >
+                    ×
+                </button>
+
+            </div>
+
+
+
+            <!-- STUDENT FORM -->
+
+            <form
+                id="create-student-form"
+                class="create-student-form"
+            >
+
+
+                <div class="form-row">
+
+
+                    <div class="form-group">
+
+                        <label for="first-name">
+                            First Name
+                        </label>
+
+                        <input
+                            type="text"
+                            id="first-name"
+                            required
+                            placeholder="First name"
+                        >
+
+                    </div>
+
+
+                    <div class="form-group">
+
+                        <label for="last-name">
+                            Last Name
+                        </label>
+
+                        <input
+                            type="text"
+                            id="last-name"
+                            required
+                            placeholder="Last name"
+                        >
+
+                    </div>
+
+
+                </div>
+
+
+
+                <div class="form-row">
+
+
+                    <div class="form-group">
+
+                        <label for="student-class">
+                            Class
+                        </label>
+
+                        <select
+                            id="student-class"
+                            required
+                        >
+
+                            <option value="">
+                                Select class
+                            </option>
+
+                            <option>
+                                Creche
+                            </option>
+
+                            <option>
+                                Nursery 1
+                            </option>
+
+                            <option>
+                                Nursery 2
+                            </option>
+
+                            <option>
+                                Primary 1
+                            </option>
+
+                            <option>
+                                Primary 2
+                            </option>
+
+                            <option>
+                                Primary 3
+                            </option>
+
+                            <option>
+                                Primary 4
+                            </option>
+
+                            <option>
+                                Primary 5
+                            </option>
+
+                            <option>
+                                Primary 6
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+                    <div class="form-group">
+
+                        <label for="student-gender">
+                            Gender
+                        </label>
+
+                        <select
+                            id="student-gender"
+                            required
+                        >
+
+                            <option value="">
+                                Select gender
+                            </option>
+
+                            <option>
+                                Male
+                            </option>
+
+                            <option>
+                                Female
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+                </div>
+
+
+
+                <div class="form-row">
+
+
+                    <div class="form-group">
+
+                        <label for="student-dob">
+                            Date of Birth
+                        </label>
+
+                        <input
+                            type="date"
+                            id="student-dob"
+                            required
+                        >
+
+                    </div>
+
+
+                    <div class="form-group">
+
+                        <label for="admission-year">
+                            Admission Year
+                        </label>
+
+                        <input
+                            type="number"
+                            id="admission-year"
+                            value="2026"
+                            min="2000"
+                            max="2100"
+                            required
+                        >
+
+                    </div>
+
+
+                </div>
+
+
+
+                <div class="form-group">
+
+                    <label for="student-id-input">
+                        Student ID
+                    </label>
+
+                    <input
+                        type="text"
+                        id="student-id-input"
+                        placeholder="e.g. STU-2026-004"
+                        required
+                    >
+
+                    <small>
+                        This will be used by the student when
+                        logging into the student portal.
+                    </small>
+
+                </div>
+
+
+
+                <div class="form-group">
+
+                    <label for="student-password-input">
+                        Temporary Password
+                    </label>
+
+                    <input
+                        type="password"
+                        id="student-password-input"
+                        placeholder="Create a temporary password (min 8)"
+                        minlength="8"
+                        autocomplete="new-password"
+                        required
+                    >
+
+                    <small>
+                        The student can change this password
+                        after their first login.
+                    </small>
+
+                </div>
+
+
+
+                <div
+                    class="form-message"
+                    id="student-form-message"
+                ></div>
+
+
+
+                <div class="modal-actions">
+
+                    <button
+                        type="button"
+                        class="button button-secondary"
+                        id="cancel-student"
+                    >
+                        Cancel
+                    </button>
+
+
+                    <button
+                        type="submit"
+                        class="button button-primary"
+                    >
+                        Create Student Account
+                    </button>
+
+                </div>
+
+
+            </form>
+
+        </section>
+
+    </div>
+
+
+
+    <!-- =====================================================
+         CREATE TEACHER MODAL
+    ====================================================== -->
+    <div class="modal" id="teacher-modal" aria-hidden="true">
+        <div class="modal-overlay" id="teacher-modal-overlay"></div>
+
+        <section
+            class="student-modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="teacher-modal-title"
+        >
+            <div class="modal-header">
+                <div>
+                    <span class="section-label">STAFF MANAGEMENT</span>
+                    <h2 id="teacher-modal-title">Create Teacher Account</h2>
+                    <p>Only administrators can create teacher accounts.</p>
+                </div>
+
+                <button
+                    type="button"
+                    class="modal-close"
+                    id="close-teacher-modal"
+                    aria-label="Close"
+                >×</button>
+            </div>
+
+            <form id="create-teacher-form" class="create-student-form">
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="teacher-first-name">First Name</label>
+                        <input id="teacher-first-name" type="text" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="teacher-last-name">Last Name</label>
+                        <input id="teacher-last-name" type="text" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="teacher-id-input">Teacher ID</label>
+                        <input
+                            id="teacher-id-input"
+                            type="text"
+                            placeholder="e.g. TCH-2026-001"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="teacher-password-input">Temporary Password</label>
+                        <input
+                            id="teacher-password-input"
+                            type="password"
+                            minlength="8"
+                            autocomplete="new-password"
+                            required
+                        >
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="teacher-gender">Gender</label>
+                        <select id="teacher-gender">
+                            <option value="">Select gender</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="teacher-dob">Date of Birth</label>
+                        <input id="teacher-dob" type="date">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="teacher-phone">Phone</label>
+                        <input id="teacher-phone" type="tel">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="teacher-email">Email</label>
+                        <input id="teacher-email" type="email">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="teacher-subject">Subject</label>
+                        <input
+                            id="teacher-subject"
+                            type="text"
+                            placeholder="e.g. Mathematics"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="teacher-class">Class</label>
+                        <select id="teacher-class">
+                            <option value="">Select class</option>
+                            <option>Creche</option>
+                            <option>Nursery 1</option>
+                            <option>Nursery 2</option>
+                            <option>Primary 1</option>
+                            <option>Primary 2</option>
+                            <option>Primary 3</option>
+                            <option>Primary 4</option>
+                            <option>Primary 5</option>
+                            <option>Primary 6</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="teacher-session">Academic Session</label>
+                    <select id="teacher-session" required>
+                        <option value="2026 / 2027">2026 / 2027</option>
+                        <option value="2025 / 2026">2025 / 2026</option>
+                    </select>
+                </div>
+
+                <div class="form-message" id="teacher-form-message"></div>
+
+                <div class="modal-actions">
+                    <button
+                        type="button"
+                        class="button button-secondary"
+                        id="cancel-teacher"
+                    >
+                        Cancel
+                    </button>
+
+                    <button
+                        type="submit"
+                        class="button button-primary"
+                    >
+                        Create Teacher Account
+                    </button>
+                </div>
+
+            </form>
+        </section>
+    </div>
+
+
+    <script src="js/admin-admissions.js?v=2"></script>
+    <script src="js/admin-auth.js?v=2"></script>
+    <script src="js/admin-teachers.js?v=2"></script>
+    <script src="js/admin.js?v=2"></script>
+    <script src="js/admin-extras.js"></script>
+
+</body>
+
+</html>                 

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Admission application form for Peniel International School">
+    <title>Admissions | Peniel International School</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-container">
+            <a href="index.html" class="school-logo" aria-label="Peniel International School Home">
+                <img class="logo-mark" src="assets/Peniel%20International%20School%20Emblem.png" alt="Peniel International School logo">
+                <span class="logo-text">
+                    <strong>Peniel International School</strong>
+                    <small>Creche • Nursery • Primary</small>
+                </span>
+            </a>
+
+            <nav class="main-navigation" aria-label="Main navigation">
+                <ul class="nav-list">
+                    <li><a href="index.html#home">Home</a></li>
+                    <li><a href="index.html#about">About</a></li>
+                    <li><a href="index.html#academics">Academics</a></li>
+                    <li><a href="index.html#programmes">Programmes</a></li>
+                    <li><a href="index.html#school-life">School Life</a></li>
+                    <li><a href="index.html#news">News</a></li>
+                    <li><a href="index.html#contact">Contact</a></li>
+                    <li><a href="admin-login.html">Admin Login</a></li>
+                    <li><a href="teacher-login.html">Teacher Login</a></li>
+                </ul>
+            </nav>
+
+            <div class="header-actions">
+                <a href="student-login.html" class="student-login-button">Student Portal</a>
+                <a href="admissions.html" class="button button-primary">Apply Now</a>
+            </div>
+
+            <button class="mobile-menu-button" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="main-navigation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </header>
+
+    <main>
+        <section class="hero-section" id="admissions-hero">
+            <div class="container hero-container">
+                <div class="hero-content">
+                    <span class="section-label">ADMISSIONS</span>
+                    <h1>Admission Application</h1>
+                    <p>Fill in the form below to apply for admission at Peniel International School.</p>
+                </div>
+
+                <div class="hero-image-wrapper">
+                    <div class="hero-image">
+                        <picture>
+                            <source srcset="assets/images/admissions-tour.webp" type="image/webp">
+                            <img
+                                src="assets/images/admissions-tour.jpg"
+                                alt="Children holding school supplies in a bright classroom"
+                                fetchpriority="high"
+                                decoding="async"
+                            >
+                        </picture>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="admissions-section">
+            <div class="container" style="max-width: 900px;">
+                <div class="admin-table-card">
+                    <form id="admission-form" class="create-student-form" novalidate>
+                        <h2 style="margin-bottom: 1rem;">Child's Information</h2>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="child-first-name">Child's First Name <span style="color: red;">*</span></label>
+                                <input type="text" id="child-first-name" required placeholder="First name">
+                            </div>
+                            <div class="form-group">
+                                <label for="child-last-name">Child's Last Name <span style="color: red;">*</span></label>
+                                <input type="text" id="child-last-name" required placeholder="Last name">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="child-gender">Gender</label>
+                                <select id="child-gender">
+                                    <option value="">Select gender</option>
+                                    <option>Male</option>
+                                    <option>Female</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="child-dob">Date of Birth</label>
+                                <input type="date" id="child-dob">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="class-applied">Class Applied For <span style="color: red;">*</span></label>
+                                <select id="class-applied" required>
+                                    <option value="">Select class</option>
+                                    <option>Creche</option>
+                                    <option>Nursery 1</option>
+                                    <option>Nursery 2</option>
+                                    <option>Primary 1</option>
+                                    <option>Primary 2</option>
+                                    <option>Primary 3</option>
+                                    <option>Primary 4</option>
+                                    <option>Primary 5</option>
+                                    <option>Primary 6</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="academic-session">Academic Session</label>
+                                <input type="text" id="academic-session" value="2026 / 2027" placeholder="e.g. 2026 / 2027">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="admission-year">Admission Year</label>
+                                <input type="number" id="admission-year" value="2026" min="2000" max="2100">
+                            </div>
+                            <div class="form-group">
+                                <label for="previous-school">Previous School</label>
+                                <input type="text" id="previous-school" placeholder="Previous school (if any)">
+                            </div>
+                        </div>
+
+                        <h2 style="margin: 2rem 0 1rem;">Parent/Guardian Information</h2>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="parent-first-name">First Name <span style="color: red;">*</span></label>
+                                <input type="text" id="parent-first-name" required placeholder="First name">
+                            </div>
+                            <div class="form-group">
+                                <label for="parent-last-name">Last Name <span style="color: red;">*</span></label>
+                                <input type="text" id="parent-last-name" required placeholder="Last name">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="parent-phone">Phone Number <span style="color: red;">*</span></label>
+                                <input type="tel" id="parent-phone" required placeholder="Phone number">
+                            </div>
+                            <div class="form-group">
+                                <label for="parent-email">Email</label>
+                                <input type="email" id="parent-email" placeholder="Email address">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="address">Address</label>
+                            <input type="text" id="address" placeholder="Full address">
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="city">City</label>
+                                <input type="text" id="city" placeholder="City">
+                            </div>
+                            <div class="form-group">
+                                <label for="state">State/Region</label>
+                                <input type="text" id="state" placeholder="State/Region">
+                            </div>
+                        </div>
+
+                        <div class="form-message" id="admission-form-message"></div>
+
+                        <div class="modal-actions">
+                            <a href="index.html" class="button button-secondary">Cancel</a>
+                            <button type="submit" class="button button-primary">Submit Application</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer id="contact" class="site-footer">
+        <div class="container footer-container">
+            <div class="footer-brand">
+                <a href="index.html" class="school-logo">
+                    <img class="logo-mark" src="assets/Peniel%20International%20School%20Emblem.png" alt="Peniel International School logo">
+                    <span class="logo-text">
+                        <strong>Peniel International School</strong>
+                        <small>Creche • Nursery • Primary</small>
+                    </span>
+                </a>
+                <p>A nurturing and inspiring school providing quality education from Creche through Primary School.</p>
+            </div>
+            <div class="footer-links">
+                <h4>Quick Links</h4>
+                <ul>
+                    <li><a href="index.html#about">About Us</a></li>
+                    <li><a href="index.html#academics">Academics</a></li>
+                    <li><a href="admissions.html">Admissions</a></li>
+                    <li><a href="index.html#contact">Contact</a></li>
+                </ul>
+            </div>
+            <div class="footer-contact">
+                <h4>Contact Info</h4>
+                <address>
+                    <p>Plot 12, Education Avenue, Peniel City</p>
+                    <p><a href="tel:+2347000000000">+234 700 000 0000</a></p>
+                    <p><a href="mailto:info@penielinternationalschool.com">info@penielinternationalschool.com</a></p>
+                </address>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2026 Peniel International School. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Admission submission confirmation popup -->
+    <div class="admission-modal-overlay" id="admission-modal-overlay" aria-hidden="true">
+        <div class="admission-modal" role="dialog" aria-modal="true" aria-labelledby="admission-modal-title">
+            <button class="admission-modal-close" id="admission-modal-close" type="button" aria-label="Close">
+                &times;
+            </button>
+
+            <div class="admission-modal-icon" aria-hidden="true">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                    <path d="m22 7-10 6L2 7"></path>
+                </svg>
+            </div>
+
+            <h3 id="admission-modal-title">Application Received</h3>
+
+            <p>
+                Thank you for applying to Peniel International School.
+            </p>
+
+            <p>
+                Please expect a <strong>text message or email</strong> letting you know your
+                admission status. Make sure the phone number and email you provided are correct.
+            </p>
+
+            <button class="button button-primary" id="admission-modal-ok" type="button">
+                Got it
+            </button>
+        </div>
+    </div>
+
+    <script src="js/main.js"></script>
+    <script src="js/admissions.js"></script>
+</body>
+</html>

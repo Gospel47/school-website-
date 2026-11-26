@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <meta
+        name="description"
+        content="Student dashboard"
+    >
+
+    <title>
+        Student Dashboard | Peniel International School
+    </title>
+
+    <link
+        rel="stylesheet"
+        href="css/style.css"
+    >
+
+</head>
+
+
+<body class="dashboard-page">
+
+
+    <!-- =====================================================
+         DASHBOARD HEADER
+    ====================================================== -->
+
+    <header class="dashboard-header">
+
+        <div class="dashboard-header-inner">
+
+            <a
+                href="index.html"
+                class="school-logo"
+            >
+
+                <img
+                    class="logo-mark"
+                    src="assets/Peniel%20International%20School%20Emblem.png"
+                    alt="Peniel International School logo"
+                >
+
+                <span class="logo-text">
+
+                    <strong>
+                        Peniel International School
+                    </strong>
+
+                    <small>
+                        Creche • Nursery • Primary
+                    </small>
+
+                </span>
+
+            </a>
+
+
+            <div class="dashboard-header-right">
+
+                <span
+                    class="student-name-header"
+                    id="student-name-header"
+                >
+                    Student
+                </span>
+
+                <button
+                    type="button"
+                    class="logout-button"
+                    id="logout-button"
+                >
+                    Logout
+                </button>
+
+            </div>
+
+        </div>
+
+    </header>
+
+
+
+    <!-- =====================================================
+         DASHBOARD LAYOUT
+    ====================================================== -->
+
+    <div class="dashboard-layout">
+
+
+        <!-- =================================================
+             SIDEBAR
+        ================================================== -->
+
+        <aside class="dashboard-sidebar">
+
+            <nav
+                class="dashboard-navigation"
+                aria-label="Student dashboard navigation"
+            >
+
+                <a
+                    href="#overview"
+                    class="dashboard-nav-link active"
+                >
+                    <span>⌂</span>
+                    Overview
+                </a>
+
+
+                <a
+                    href="#results"
+                    class="dashboard-nav-link"
+                >
+                    <span>▣</span>
+                    Results
+                </a>
+
+
+                <a
+                    href="#attendance"
+                    class="dashboard-nav-link"
+                >
+                    <span>✓</span>
+                    Attendance
+                </a>
+
+
+                <a
+                    href="#announcements"
+                    class="dashboard-nav-link"
+                >
+                    <span>!</span>
+                    Announcements
+                </a>
+
+
+                <a
+                    href="#calendar"
+                    class="dashboard-nav-link"
+                >
+                    <span>□</span>
+                    Calendar
+                </a>
+
+
+                <a
+                    href="#profile"
+                    class="dashboard-nav-link"
+                >
+                    <span>◯</span>
+                    My Profile
+                </a>
+
+            </nav>
+
+
+            <div class="sidebar-bottom">
+
+                <a href="index.html">
+                    ← Back to School Website
+                </a>
+
+            </div>
+
+        </aside>
+
+
+
+        <!-- =================================================
+             MAIN DASHBOARD
+        ================================================== -->
+
+        <main class="dashboard-main">
+
+
+            <!-- =============================================
+                 WELCOME
+            ============================================== -->
+
+            <section
+                class="dashboard-welcome"
+                id="overview"
+            >
+
+                <div>
+
+                    <span class="section-label">
+                        STUDENT PORTAL
+                    </span>
+
+                    <h1>
+                        Welcome back,
+                        <span id="student-first-name">
+                            Student!
+                        </span>
+                    </h1>
+
+                    <p>
+                        Here's a quick look at your academic
+                        progress and school activities.
+                    </p>
+
+                </div>
+
+
+                <div class="academic-session">
+
+                    <span>
+                        Academic Session
+                    </span>
+
+                    <strong id="academic-session">
+                        2026 / 2027
+                    </strong>
+
+                </div>
+
+            </section>
+
+
+
+            <!-- =============================================
+                 STUDENT SUMMARY
+            ============================================== -->
+
+            <section class="student-summary-grid">
+
+
+                <!-- CURRENT CLASS -->
+
+                <article class="dashboard-stat-card">
+
+                    <span class="dashboard-stat-label">
+                        Current Class
+                    </span>
+
+                    <strong
+                        class="dashboard-stat-value"
+                        id="student-class"
+                    >
+                        —
+                    </strong>
+
+                    <span class="dashboard-stat-description">
+                        Your current class
+                    </span>
+
+                </article>
+
+
+                <!-- AVERAGE -->
+
+                <article class="dashboard-stat-card">
+
+                    <span class="dashboard-stat-label">
+                        Average Score
+                    </span>
+
+                    <strong
+                        class="dashboard-stat-value"
+                        id="student-average"
+                    >
+                        —
+                    </strong>
+
+                    <span class="dashboard-stat-description">
+                        Current term average
+                    </span>
+
+                </article>
+
+
+                <!-- ATTENDANCE -->
+
+                <article class="dashboard-stat-card">
+
+                    <span class="dashboard-stat-label">
+                        Attendance
+                    </span>
+
+                    <strong
+                        class="dashboard-stat-value"
+                        id="student-attendance"
+                    >
+                        —
+                    </strong>
+
+                    <span class="dashboard-stat-description">
+                        This academic term
+                    </span>
+
+                </article>
+
+
+                <!-- POSITION -->
+
+                <article class="dashboard-stat-card">
+
+                    <span class="dashboard-stat-label">
+                        Class Position
+                    </span>
+
+                    <strong
+                        class="dashboard-stat-value"
+                        id="student-position"
+                    >
+                        —
+                    </strong>
+
+                    <span
+                        class="dashboard-stat-description"
+                        id="student-position-total"
+                    >
+                        Class position
+                    </span>
+
+                </article>
+
+
+            </section>
+
+
+
+            <!-- =============================================
+                 RESULTS
+            ============================================== -->
+
+            <section
+                class="dashboard-section"
+                id="results"
+            >
+
+                <div class="dashboard-section-header">
+
+                    <div>
+
+                        <span class="section-label">
+                            ACADEMIC PERFORMANCE
+                        </span>
+
+                        <h2>
+                            Latest Results
+                        </h2>
+
+                    </div>
+
+
+                    <button
+                        type="button"
+                        class="text-button"
+                        id="view-results-button"
+                    >
+                        View Full Result →
+                    </button>
+
+                </div>
+
+
+                <div class="results-card">
+
+                    <div class="results-card-header">
+
+                        <div>
+
+                            <h3 id="result-term">
+                                First Term Examination
+                            </h3>
+
+                            <p id="result-class-session">
+                                —
+                            </p>
+
+                        </div>
+
+                        <span
+                            class="result-status"
+                            id="result-status"
+                        >
+                            Published
+                        </span>
+
+                    </div>
+
+
+                    <div class="results-table-wrapper">
+
+                        <table class="results-table">
+
+                            <thead>
+
+                                <tr>
+
+                                    <th>
+                                        Subject
+                                    </th>
+
+                                    <th>
+                                        CA
+                                    </th>
+
+                                    <th>
+                                        Exam
+                                    </th>
+
+                                    <th>
+                                        Total
+                                    </th>
+
+                                    <th>
+                                        Grade
+                                    </th>
+
+                                </tr>
+
+                            </thead>
+
+
+                            <tbody id="student-results-body">
+
+                                <!-- Results will be loaded here -->
+
+                                <tr>
+
+                                    <td colspan="5">
+                                        No published results available.
+                                    </td>
+
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+
+            <!-- =============================================
+                 TWO COLUMN AREA
+            ============================================== -->
+
+            <div class="dashboard-two-column">
+
+
+                <!-- =========================================
+                     ATTENDANCE
+                ========================================== -->
+
+                <section
+                    class="dashboard-section"
+                    id="attendance"
+                >
+
+                    <div class="dashboard-section-header">
+
+                        <div>
+
+                            <span class="section-label">
+                                ATTENDANCE
+                            </span>
+
+                            <h2>
+                                Your Attendance
+                            </h2>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="attendance-card">
+
+
+                        <div class="attendance-circle">
+
+                            <strong id="attendance-percentage">
+                                —
+                            </strong>
+
+                            <span>
+                                Present
+                            </span>
+
+                        </div>
+
+
+                        <div class="attendance-details">
+
+                            <div>
+
+                                <span>
+                                    Present
+                                </span>
+
+                                <strong id="attendance-present">
+                                    —
+                                </strong>
+
+                            </div>
+
+
+                            <div>
+
+                                <span>
+                                    Absent
+                                </span>
+
+                                <strong id="attendance-absent">
+                                    —
+                                </strong>
+
+                            </div>
+
+
+                            <div>
+
+                                <span>
+                                    School Days
+                                </span>
+
+                                <strong id="attendance-total-days">
+                                    —
+                                </strong>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+
+
+                <!-- =========================================
+                     ANNOUNCEMENTS
+                ========================================== -->
+
+                <section
+                    class="dashboard-section"
+                    id="announcements"
+                >
+
+                    <div class="dashboard-section-header">
+
+                        <div>
+
+                            <span class="section-label">
+                                SCHOOL NEWS
+                            </span>
+
+                            <h2>
+                                Announcements
+                            </h2>
+
+                        </div>
+
+                    </div>
+
+
+                    <div
+                        class="announcement-list"
+                        id="announcement-list"
+                    >
+
+                        <article class="announcement">
+
+                            <div class="announcement-date">
+
+                                <strong>
+                                    —
+                                </strong>
+
+                                <span>
+                                    —
+                                </span>
+
+                            </div>
+
+
+                            <div>
+
+                                <h3>
+                                    No announcements yet
+                                </h3>
+
+                                <p>
+                                    School announcements will appear here.
+                                </p>
+
+                            </div>
+
+                        </article>
+
+                    </div>
+
+                </section>
+
+            </div>
+
+
+
+            <!-- =============================================
+                 CALENDAR
+            ============================================== -->
+
+            <section
+                class="dashboard-section"
+                id="calendar"
+            >
+
+                <div class="dashboard-section-header">
+
+                    <div>
+
+                        <span class="section-label">
+                            SCHOOL CALENDAR
+                        </span>
+
+                        <h2>
+                            Upcoming Events
+                        </h2>
+
+                    </div>
+
+                </div>
+
+
+                <div
+                    class="calendar-list"
+                    id="calendar-list"
+                >
+
+                    <article class="calendar-event">
+
+                        <div class="calendar-event-date">
+
+                            <strong>
+                                —
+                            </strong>
+
+                            <span>
+                                —
+                            </span>
+
+                        </div>
+
+
+                        <div>
+
+                            <h3>
+                                No upcoming events
+                            </h3>
+
+                            <p>
+                                School events will appear here.
+                            </p>
+
+                        </div>
+
+                    </article>
+
+                </div>
+
+            </section>
+
+
+
+            <!-- =============================================
+                 PROFILE
+            ============================================== -->
+
+            <section
+                class="dashboard-section"
+                id="profile"
+            >
+
+                <div class="dashboard-section-header">
+
+                    <div>
+
+                        <span class="section-label">
+                            STUDENT INFORMATION
+                        </span>
+
+                        <h2>
+                            My Profile
+                        </h2>
+
+                    </div>
+
+                </div>
+
+
+                <div class="profile-card">
+
+
+                    <div
+                        class="profile-avatar"
+                        id="profile-avatar"
+                    >
+                        —
+                    </div>
+
+
+                    <div class="profile-information">
+
+
+                        <!-- FULL NAME -->
+
+                        <div>
+
+                            <span>
+                                Full Name
+                            </span>
+
+                            <strong id="profile-full-name">
+                                —
+                            </strong>
+
+                        </div>
+
+
+                        <!-- STUDENT ID -->
+
+                        <div>
+
+                            <span>
+                                Student ID
+                            </span>
+
+                            <strong id="profile-student-id">
+                                —
+                            </strong>
+
+                        </div>
+
+
+                        <!-- CLASS -->
+
+                        <div>
+
+                            <span>
+                                Class
+                            </span>
+
+                            <strong id="profile-class">
+                                —
+                            </strong>
+
+                        </div>
+
+
+                        <!-- SESSION -->
+
+                        <div>
+
+                            <span>
+                                Academic Session
+                            </span>
+
+                            <strong id="profile-session">
+                                —
+                            </strong>
+
+                        </div>
+
+
+                        <!-- HOUSE -->
+
+                        <div>
+
+                            <span>
+                                House
+                            </span>
+
+                            <strong id="profile-house">
+                                —
+                            </strong>
+
+                        </div>
+
+
+                        <!-- ADMISSION YEAR -->
+
+                        <div>
+
+                            <span>
+                                Admission Year
+                            </span>
+
+                            <strong id="profile-admission-year">
+                                —
+                            </strong>
+
+                        </div>
+
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+        </main>
+
+    </div>
+
+
+
+    <!-- =====================================================
+         JAVASCRIPT
+    ====================================================== -->
+
+    <script src="js/dashboard.js"></script>
+    <script src="js/student-extras.js"></script>
+
+</body>
+
+</html>

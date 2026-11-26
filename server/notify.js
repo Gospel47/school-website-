@@ -35,12 +35,6 @@ try {
     nodemailer = null;
 }
 
-try {
-    require("dotenv").config();
-} catch (e) {
-    // dotenv is optional at runtime; the server still works without it.
-}
-
 
 function buildMessage(status, admission) {
 
@@ -215,11 +209,11 @@ async function sendSmtpEmail(config, toEmail, toName, subject, message) {
 }
 
 
-function recordNotification(db, data) {
+async function recordNotification(db, data) {
 
-    return new Promise((resolve) => {
+    try {
 
-        db.run(
+        await db.run(
             `
             INSERT INTO notifications (
                 admission_id,
@@ -244,16 +238,12 @@ function recordNotification(db, data) {
                 data.subject,
                 data.message,
                 data.status
-            ],
-            (error) => {
-                if (error) {
-                    console.error("Record notification error:", error);
-                }
-                resolve();
-            }
+            ]
         );
 
-    });
+    } catch (error) {
+        console.error("Record notification error:", error.message);
+    }
 
 }
 
@@ -330,8 +320,7 @@ async function sendAdmissionStatusNotification(db, admission, status) {
         } else {
 
             console.log(
-                `[notification] ${status} application ${admission.application_id} ` +
-                `for ${parentName} (${recipientEmail || "no email"} / ${recipientPhone || "no phone"}): ` +
+                `[notification] ${status} application ${admission.application_id}: ` +
                 (smtpEnabled ? "SMTP enabled" : twilioEnabled ? "Twilio enabled" : "no sender configured yet")
             );
 

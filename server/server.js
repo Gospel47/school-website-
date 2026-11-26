@@ -1,2788 +1,1173 @@
 const express = require("express");
 const cors = require("cors");
-const path = require("path");
+const helmet = require("helmet");
+const rateLimit = require("express-rate-limit");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const crypto = require("crypto");
 
+const config = require("./config");
 const db = require("./database");
+const v = require("./validation");
 const { sendAdmissionStatusNotification } = require("./notify");
 
 const app = express();
 
+app.disable("x-powered-by");
+app.set("trust proxy", config.trustProxy);
 
-app.use(cors());
-app.use(express.json());
-app.use(express.static(path.join(__dirname, "..")));
-const PORT = 3000;
-
-/*
-=========================================================
-CONFIGURATION
-=========================================================
-*/
-
-// Temporary development secret.
-// We will move this into .env before deployment.
-const JWT_SECRET = "school-development-secret-change-this";
-
-
-/*
-=========================================================
-AUTHENTICATION MIDDLEWARE
-=========================================================
-*/
-
-function readBearerToken(req) {
-
-    const header = req.headers.authorization || "";
-
-    if (!header.startsWith("Bearer ")) {
-
-        return null;
-
-    }
-
-    return header.slice(7);
-
-}
-
-
-function authenticateAdmin(req, res, next) {
-
-    const token = readBearerToken(req);
-
-    if (!token) {
-
-        return res.status(401).json({
-            success: false,
-            message: "Administrator authentication required."
-        });
-
-    }
-
-    try {
-
-        const decoded = jwt.verify(token, JWT_SECRET);
-
-        if (decoded.role !== "admin") {
-
-            return res.status(403).json({
-                success: false,
-                message: "Administrator access required."
-            });
-
+app.use(helmet({
+    contentSecurityPolicy: {
+        directives: {
+            defaultSrc: ["'self'"],
+            scriptSrc: ["'self'", "'unsafe-inline'"],
+            styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+            fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
+            imgSrc: ["'self'", "data:", "blob:"],
+            connectSrc: ["'self'"],
+            objectSrc: ["'none'"],
+            frameAncestors: ["'none'"],
+            baseUri: ["'self'"],
+            formAction: ["'self'"]
         }
+    },
+    hsts: config.isProduction ? { maxAge: 15552000, includeSubDomains: true } : false
+}));
 
-        req.admin = decoded;
-
-        next();
-
-    } catch (error) {
-
-        return res.status(401).json({
-            success: false,
-            message: "Invalid or expired administrator session."
-        });
-
-    }
-
-}
-
-
-function authenticateTeacher(req, res, next) {
-
-    const token = readBearerToken(req);
-
-    if (!token) {
-
-        return res.status(401).json({
-            success: false,
-            message: "Teacher authentication required."
-        });
-
-    }
-
-    try {
-
-        const decoded = jwt.verify(token, JWT_SECRET);
-
-        if (decoded.role !== "teacher") {
-
-            return res.status(403).json({
-                success: false,
-                message: "Teacher access required."
-            });
-
+app.use(cors({
+    origin(origin, callback) {
+        if (!origin || !config.allowedOrigins.length || config.allowedOrigins.includes(origin)) {
+            callback(null, true);
+            return;
         }
+        callback(new v.ApiError(403, "Origin is not allowed."));
+    },
+    credentials: false
+}));
 
-        req.teacherId = decoded.teacherId;
+app.use(express.json({ limit: "64kb" }));
 
-        next();
-
-    } catch (error) {
-
-        return res.status(401).json({
-            success: false,
-            message: "Invalid or expired teacher session."
-        });
-
-    }
-
-}
-
-
-/*
-=========================================================
-ADMIN SESSION
-(used by the dashboard to verify the stored login token)
-=========================================================
-*/
-
-app.get("/api/admin/me", (req, res) => {
-
-    const header = req.headers.authorization || "";
-
-    if (!header.startsWith("Bearer ")) {
-
-        return res.status(401).json({
-            success: false,
-            message: "Authentication token missing."
-        });
-
-    }
-
-
-    const token = header.slice(7);
-
-    let payload;
-
-    try {
-
-        payload = jwt.verify(token, JWT_SECRET);
-
-    } catch (error) {
-
-        return res.status(401).json({
-            success: false,
-            message: "Invalid or expired login session."
-        });
-
-    }
-
-
-    if (!payload || payload.role !== "admin") {
-
-        return res.status(403).json({
-            success: false,
-            message: "Administrator access is required."
-        });
-
-    }
-
-
-    db.get(
-        `
-        SELECT id, fullname, username, role
-        FROM admins
-        WHERE id = ?
-        `,
-        [payload.adminId],
-        (error, admin) => {
-
-            if (error) {
-
-                console.error(
-                    "Admin session lookup error:",
-                    error
-                );
-
-                return res.status(500).json({
-                    success: false,
-                    message:
-                        "Unable to verify administrator session."
-                });
-
-            }
-
-
-            if (!admin) {
-
-                return res.status(401).json({
-                    success: false,
-                    message:
-                        "Administrator account no longer exists."
-                });
-
-            }
-
-
-            return res.json({
-                success: true,
-                admin: {
-                    id: admin.id,
-                    username: admin.username,
-                    fullName: admin.fullname
-                }
-            });
-
+function makeLimiter(settings, message) {
+    return rateLimit({
+        windowMs: settings.windowMs,
+        max: settings.max,
+        standardHeaders: "draft-7",
+        legacyHeaders: false,
+        validate: { trustProxy: false },
+        handler(req, res) {
+            res.status(429).json({ success: false, message });
         }
-    );
-
-});
-
-
-// ============================================================
-// PROTECT ALL ADMIN API ROUTES
-// (administrator token required for every /api/admin request)
-// ============================================================
-
-app.use("/api/admin", authenticateAdmin);
-
-
-// ============================================================
-// TEACHER LOGIN
-// ============================================================
-
-app.post("/api/auth/teacher-login", (req, res) => {
-
-    const { teacherId, password } = req.body;
-
-
-    if (!teacherId || !password) {
-
-        return res.status(400).json({
-            success: false,
-            message: "Teacher ID and password are required."
-        });
-
-    }
-
-
-    db.get(
-        `
-        SELECT *
-        FROM teachers
-        WHERE teacher_id = ?
-        `,
-        [teacherId.trim()],
-        async (error, teacher) => {
-
-            if (error) {
-
-                console.error(
-                    "Teacher login lookup error:",
-                    error
-                );
-
-                return res.status(500).json({
-                    success: false,
-                    message: "Unable to process teacher login."
-                });
-
-            }
-
-
-            if (!teacher) {
-
-                return res.status(401).json({
-                    success: false,
-                    message: "Invalid Teacher ID or password."
-                });
-
-            }
-
-
-            if (teacher.status && teacher.status !== "active") {
-
-                return res.status(403).json({
-                    success: false,
-                    message: "This teacher account is inactive."
-                });
-
-            }
-
-
-            const passwordCorrect =
-                await bcrypt.compare(
-                    password,
-                    teacher.password
-                );
-
-
-            if (!passwordCorrect) {
-
-                return res.status(401).json({
-                    success: false,
-                    message: "Invalid Teacher ID or password."
-                });
-
-            }
-
-
-            const token = jwt.sign(
-                {
-                    teacherId: teacher.teacher_id,
-                    role: "teacher"
-                },
-                JWT_SECRET,
-                { expiresIn: "4h" }
-            );
-
-
-            return res.json({
-
-                success: true,
-
-                message: "Teacher login successful.",
-
-                token,
-
-                teacher: {
-                    id: teacher.id,
-                    firstName: teacher.first_name,
-                    lastName: teacher.last_name,
-                    teacherId: teacher.teacher_id,
-                    gender: teacher.gender,
-                    dateOfBirth: teacher.date_of_birth,
-                    phone: teacher.phone,
-                    email: teacher.email,
-                    subject: teacher.subject,
-                    className: teacher.class_name,
-                    academicSession: teacher.academic_session,
-                    status: teacher.status
-                }
-
-            });
-
-        }
-    );
-
-});
-
-
-// ============================================================
-// TEACHER PROFILE
-// ============================================================
-
-app.get(
-    "/api/teacher/profile",
-    authenticateTeacher,
-    (req, res) => {
-
-        db.get(
-            `
-            SELECT
-                id,
-                first_name,
-                last_name,
-                teacher_id,
-                gender,
-                date_of_birth,
-                phone,
-                email,
-                subject,
-                class_name,
-                academic_session,
-                status
-            FROM teachers
-            WHERE teacher_id = ?
-            `,
-            [req.teacherId],
-            (error, teacher) => {
-
-                if (error) {
-
-                    console.error(
-                        "Teacher profile error:",
-                        error
-                    );
-
-                    return res.status(500).json({
-                        success: false,
-                        message: "Unable to load teacher profile."
-                    });
-
-                }
-
-
-                if (!teacher) {
-
-                    return res.status(404).json({
-                        success: false,
-                        message: "Teacher account not found."
-                    });
-
-                }
-
-
-                return res.json({
-
-                    success: true,
-
-                    teacher: {
-                        id: teacher.id,
-                        firstName: teacher.first_name,
-                        lastName: teacher.last_name,
-                        teacherId: teacher.teacher_id,
-                        gender: teacher.gender,
-                        dateOfBirth: teacher.date_of_birth,
-                        phone: teacher.phone,
-                        email: teacher.email,
-                        subject: teacher.subject,
-                        className: teacher.class_name,
-                        academicSession: teacher.academic_session,
-                        status: teacher.status
-                    }
-
-                });
-
-            }
-        );
-
-    }
-);
-
-
-// ============================================================
-// TEACHER MANAGEMENT
-// ============================================================
-
-
-// ============================================================
-// CREATE TEACHER
-// ============================================================
-
-app.post("/api/admin/teachers", async (req, res) => {
-
-    const {
-        firstName,
-        lastName,
-        teacherId,
-        password,
-        gender,
-        dateOfBirth,
-        phone,
-        email,
-        subject,
-        className,
-        academicSession
-    } = req.body;
-
-
-    // --------------------------------------------------------
-    // VALIDATION
-    // --------------------------------------------------------
-
-    if (
-        !firstName ||
-        !lastName ||
-        !teacherId ||
-        !password ||
-        !academicSession
-    ) {
-
-        return res.status(400).json({
-            success: false,
-            message:
-                "Please provide all required teacher information."
-        });
-
-    }
-
-
-    if (password.length < 6) {
-
-        return res.status(400).json({
-            success: false,
-            message:
-                "Teacher password must be at least 6 characters."
-        });
-
-    }
-
-
-    try {
-
-        // ----------------------------------------------------
-        // CHECK FOR DUPLICATE TEACHER ID
-        // ----------------------------------------------------
-
-        db.get(
-            `
-            SELECT id
-            FROM teachers
-            WHERE teacher_id = ?
-            `,
-            [teacherId],
-            async (error, existingTeacher) => {
-
-                if (error) {
-
-                    console.error(
-                        "Check teacher error:",
-                        error
-                    );
-
-                    return res.status(500).json({
-                        success: false,
-                        message:
-                            "Unable to check teacher account."
-                    });
-
-                }
-
-
-                if (existingTeacher) {
-
-                    return res.status(409).json({
-                        success: false,
-                        message:
-                            "A teacher with this ID already exists."
-                    });
-
-                }
-
-
-                // ------------------------------------------------
-                // HASH PASSWORD
-                // ------------------------------------------------
-
-                const hashedPassword =
-                    await bcrypt.hash(
-                        password,
-                        10
-                    );
-
-
-                // ------------------------------------------------
-                // INSERT TEACHER
-                // ------------------------------------------------
-
-                const query = `
-                    INSERT INTO teachers (
-                        first_name,
-                        last_name,
-                        teacher_id,
-                        password,
-                        gender,
-                        date_of_birth,
-                        phone,
-                        email,
-                        subject,
-                        class_name,
-                        academic_session,
-                        status
-                    )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                `;
-
-
-                const values = [
-                    firstName.trim(),
-                    lastName.trim(),
-                    teacherId.trim(),
-                    hashedPassword,
-                    gender || null,
-                    dateOfBirth || null,
-                    phone || null,
-                    email || null,
-                    subject || null,
-                    className || null,
-                    academicSession.trim(),
-                    "active"
-                ];
-
-
-                db.run(
-                    query,
-                    values,
-                    function (insertError) {
-
-                        if (insertError) {
-
-                            console.error(
-                                "Create teacher error:",
-                                insertError
-                            );
-
-                            return res.status(500).json({
-                                success: false,
-                                message:
-                                    "Unable to create teacher account."
-                            });
-
-                        }
-
-
-                        return res.status(201).json({
-
-                            success: true,
-
-                            message:
-                                "Teacher account created successfully.",
-
-                            teacher: {
-                                id: this.lastID,
-                                firstName:
-                                    firstName.trim(),
-                                lastName:
-                                    lastName.trim(),
-                                teacherId:
-                                    teacherId.trim(),
-                                gender:
-                                    gender || null,
-                                dateOfBirth:
-                                    dateOfBirth || null,
-                                phone:
-                                    phone || null,
-                                email:
-                                    email || null,
-                                subject:
-                                    subject || null,
-                                className:
-                                    className || null,
-                                academicSession:
-                                    academicSession.trim(),
-                                status:
-                                    "active"
-                            }
-
-                        });
-
-                    }
-                );
-
-            }
-        );
-
-    } catch (error) {
-
-        console.error(
-            "Teacher creation error:",
-            error
-        );
-
-        return res.status(500).json({
-            success: false,
-            message:
-                "Something went wrong while creating the teacher."
-        });
-
-    }
-
-});
-
-
-// ============================================================
-// GET ALL TEACHERS
-// ============================================================
-
-app.get("/api/admin/teachers", (req, res) => {
-
-    const query = `
-        SELECT
-            id,
-            first_name,
-            last_name,
-            teacher_id,
-            gender,
-            date_of_birth,
-            phone,
-            email,
-            subject,
-            class_name,
-            academic_session,
-            status,
-            created_at
-        FROM teachers
-        ORDER BY id DESC
-    `;
-
-
-    db.all(
-        query,
-        [],
-        (error, teachers) => {
-
-            if (error) {
-
-                console.error(
-                    "Get teachers error:",
-                    error
-                );
-
-                return res.status(500).json({
-                    success: false,
-                    message:
-                        "Unable to retrieve teachers."
-                });
-
-            }
-
-
-            const formattedTeachers =
-                teachers.map(teacher => ({
-
-                    id:
-                        teacher.id,
-
-                    firstName:
-                        teacher.first_name,
-
-                    lastName:
-                        teacher.last_name,
-
-                    teacherId:
-                        teacher.teacher_id,
-
-                    gender:
-                        teacher.gender,
-
-                    dateOfBirth:
-                        teacher.date_of_birth,
-
-                    phone:
-                        teacher.phone,
-
-                    email:
-                        teacher.email,
-
-                    subject:
-                        teacher.subject,
-
-                    className:
-                        teacher.class_name,
-
-                    academicSession:
-                        teacher.academic_session,
-
-                    status:
-                        teacher.status,
-
-                    createdAt:
-                        teacher.created_at
-
-                }));
-
-
-            return res.json({
-
-                success: true,
-
-                teachers:
-                    formattedTeachers
-
-            });
-
-        }
-    );
-
-});
-
-
-// ============================================================
-// GET ONE TEACHER
-// ============================================================
-
-app.get(
-    "/api/admin/teachers/:teacherId",
-    (req, res) => {
-
-        const teacherId =
-            req.params.teacherId;
-
-
-        const query = `
-            SELECT
-                id,
-                first_name,
-                last_name,
-                teacher_id,
-                gender,
-                date_of_birth,
-                phone,
-                email,
-                subject,
-                class_name,
-                academic_session,
-                status,
-                created_at
-            FROM teachers
-            WHERE teacher_id = ?
-        `;
-
-
-        db.get(
-            query,
-            [teacherId],
-            (error, teacher) => {
-
-                if (error) {
-
-                    console.error(
-                        "Get teacher error:",
-                        error
-                    );
-
-                    return res.status(500).json({
-                        success: false,
-                        message:
-                            "Unable to retrieve teacher."
-                    });
-
-                }
-
-
-                if (!teacher) {
-
-                    return res.status(404).json({
-                        success: false,
-                        message:
-                            "Teacher not found."
-                    });
-
-                }
-
-
-                return res.json({
-
-                    success: true,
-
-                    teacher: {
-
-                        id:
-                            teacher.id,
-
-                        firstName:
-                            teacher.first_name,
-
-                        lastName:
-                            teacher.last_name,
-
-                        teacherId:
-                            teacher.teacher_id,
-
-                        gender:
-                            teacher.gender,
-
-                        dateOfBirth:
-                            teacher.date_of_birth,
-
-                        phone:
-                            teacher.phone,
-
-                        email:
-                            teacher.email,
-
-                        subject:
-                            teacher.subject,
-
-                        className:
-                            teacher.class_name,
-
-                        academicSession:
-                            teacher.academic_session,
-
-                        status:
-                            teacher.status,
-
-                        createdAt:
-                            teacher.created_at
-
-                    }
-
-                });
-
-            }
-        );
-
-    }
-);
-
-
-// ============================================================
-// UPDATE TEACHER
-// ============================================================
-
-app.put(
-    "/api/admin/teachers/:teacherId",
-    async (req, res) => {
-
-        const teacherId =
-            req.params.teacherId;
-
-
-        const {
-            firstName,
-            lastName,
-            gender,
-            dateOfBirth,
-            phone,
-            email,
-            subject,
-            className,
-            academicSession,
-            status,
-            password
-        } = req.body;
-
-
-        // ------------------------------------------------------
-        // REQUIRED INFORMATION
-        // ------------------------------------------------------
-
-        if (
-            !firstName ||
-            !lastName ||
-            !academicSession
-        ) {
-
-            return res.status(400).json({
-                success: false,
-                message:
-                    "First name, last name and academic session are required."
-            });
-
-        }
-
-
-        try {
-
-            // --------------------------------------------------
-            // CHECK TEACHER EXISTS
-            // --------------------------------------------------
-
-            db.get(
-                `
-                SELECT id
-                FROM teachers
-                WHERE teacher_id = ?
-                `,
-                [teacherId],
-                async (error, teacher) => {
-
-                    if (error) {
-
-                        console.error(
-                            "Check teacher before update error:",
-                            error
-                        );
-
-                        return res.status(500).json({
-                            success: false,
-                            message:
-                                "Unable to find teacher."
-                        });
-
-                    }
-
-
-                    if (!teacher) {
-
-                        return res.status(404).json({
-                            success: false,
-                            message:
-                                "Teacher not found."
-                        });
-
-                    }
-
-
-                    // ------------------------------------------------
-                    // UPDATE WITH NEW PASSWORD
-                    // ------------------------------------------------
-
-                    if (
-                        password &&
-                        password.trim() !== ""
-                    ) {
-
-                        if (password.length < 6) {
-
-                            return res.status(400).json({
-                                success: false,
-                                message:
-                                    "Teacher password must be at least 6 characters."
-                            });
-
-                        }
-
-
-                        const hashedPassword =
-                            await bcrypt.hash(
-                                password,
-                                10
-                            );
-
-
-                        db.run(
-                            `
-                            UPDATE teachers
-                            SET
-                                first_name = ?,
-                                last_name = ?,
-                                password = ?,
-                                gender = ?,
-                                date_of_birth = ?,
-                                phone = ?,
-                                email = ?,
-                                subject = ?,
-                                class_name = ?,
-                                academic_session = ?,
-                                status = ?
-                            WHERE teacher_id = ?
-                            `,
-                            [
-                                firstName.trim(),
-                                lastName.trim(),
-                                hashedPassword,
-                                gender || null,
-                                dateOfBirth || null,
-                                phone || null,
-                                email || null,
-                                subject || null,
-                                className || null,
-                                academicSession.trim(),
-                                status || "active",
-                                teacherId
-                            ],
-                            function (updateError) {
-
-                                if (updateError) {
-
-                                    console.error(
-                                        "Update teacher error:",
-                                        updateError
-                                    );
-
-                                    return res.status(500).json({
-                                        success: false,
-                                        message:
-                                            "Unable to update teacher."
-                                    });
-
-                                }
-
-
-                                return res.json({
-
-                                    success: true,
-
-                                    message:
-                                        "Teacher updated successfully."
-
-                                });
-
-                            }
-                        );
-
-
-                    } else {
-
-                        // --------------------------------------------
-                        // UPDATE WITHOUT CHANGING PASSWORD
-                        // --------------------------------------------
-
-                        db.run(
-                            `
-                            UPDATE teachers
-                            SET
-                                first_name = ?,
-                                last_name = ?,
-                                gender = ?,
-                                date_of_birth = ?,
-                                phone = ?,
-                                email = ?,
-                                subject = ?,
-                                class_name = ?,
-                                academic_session = ?,
-                                status = ?
-                            WHERE teacher_id = ?
-                            `,
-                            [
-                                firstName.trim(),
-                                lastName.trim(),
-                                gender || null,
-                                dateOfBirth || null,
-                                phone || null,
-                                email || null,
-                                subject || null,
-                                className || null,
-                                academicSession.trim(),
-                                status || "active",
-                                teacherId
-                            ],
-                            function (updateError) {
-
-                                if (updateError) {
-
-                                    console.error(
-                                        "Update teacher error:",
-                                        updateError
-                                    );
-
-                                    return res.status(500).json({
-                                        success: false,
-                                        message:
-                                            "Unable to update teacher."
-                                    });
-
-                                }
-
-
-                                return res.json({
-
-                                    success: true,
-
-                                    message:
-                                        "Teacher updated successfully."
-
-                                });
-
-                            }
-                        );
-
-                    }
-
-                }
-            );
-
-        } catch (error) {
-
-            console.error(
-                "Teacher update error:",
-                error
-            );
-
-            return res.status(500).json({
-                success: false,
-                message:
-                    "Something went wrong while updating the teacher."
-            });
-
-        }
-
-    }
-);
-/*
-=========================================================
-MIDDLEWARE
-=========================================================
-*/
-
-
-
-
-/*
-=========================================================
-TEST ROUTE
-=========================================================
-*/
-
-app.get("/api/test", (req, res) => {
-
-    res.json({
-
-        success: true,
-
-        message:
-            "School website backend is working!"
-
     });
-
-});
-
-
-/*
-=========================================================
-ADMIN — CREATE STUDENT
-=========================================================
-*/
-
-app.post(
-    "/api/admin/students",
-    async (req, res) => {
-
-        try {
-
-            const {
-                firstName,
-                lastName,
-                studentId,
-                password,
-                className,
-                gender,
-                dateOfBirth,
-                admissionYear,
-                house,
-                academicSession
-            } = req.body;
-
-
-            /*
-            ---------------------------------------------
-            VALIDATION
-            ---------------------------------------------
-            */
-
-            if (
-                !firstName ||
-                !lastName ||
-                !studentId ||
-                !password ||
-                !className ||
-                !academicSession
-            ) {
-
-                return res.status(400).json({
-
-                    success: false,
-
-                    message:
-                        "Please provide all required student information."
-
-                });
-
-            }
-
-
-            if (password.length < 6) {
-
-                return res.status(400).json({
-
-                    success: false,
-
-                    message:
-                        "Student password must contain at least 6 characters."
-
-                });
-
-            }
-
-
-            /*
-            ---------------------------------------------
-            CHECK WHETHER STUDENT ID ALREADY EXISTS
-            ---------------------------------------------
-            */
-
-            db.get(
-                `
-                SELECT id
-                FROM students
-                WHERE student_id = ?
-                `,
-                [studentId],
-                async (error, existingStudent) => {
-
-                    if (error) {
-
-                        console.error(error);
-
-                        return res.status(500).json({
-
-                            success: false,
-
-                            message:
-                                "Unable to check student account."
-
-                        });
-
-                    }
-
-
-                    if (existingStudent) {
-
-                        return res.status(409).json({
-
-                            success: false,
-
-                            message:
-                                "A student with this Student ID already exists."
-
-                        });
-
-                    }
-
-
-                    /*
-                    -----------------------------------------
-                    HASH PASSWORD
-                    -----------------------------------------
-                    */
-
-                    const passwordHash =
-                        await bcrypt.hash(
-                            password,
-                            12
-                        );
-
-
-                    /*
-                    -----------------------------------------
-                    CREATE STUDENT
-                    -----------------------------------------
-                    */
-
-                    db.run(
-                        `
-                        INSERT INTO students (
-                            first_name,
-                            last_name,
-                            student_id,
-                            password,
-                            class_name,
-                            gender,
-                            date_of_birth,
-                            admission_year,
-                            house,
-                            academic_session
-                        )
-
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                        `,
-                        [
-                            firstName,
-                            lastName,
-                            studentId,
-                            passwordHash,
-                            className,
-                            gender || null,
-                            dateOfBirth || null,
-                            admissionYear || null,
-                            house || null,
-                            academicSession
-                        ],
-                        function (insertError) {
-
-                            if (insertError) {
-
-                                console.error(
-                                    insertError
-                                );
-
-                                return res.status(500).json({
-
-                                    success: false,
-
-                                    message:
-                                        "Unable to create student account."
-
-                                });
-
-                            }
-
-
-                            /*
-                            ---------------------------------
-                            SUCCESS
-                            ---------------------------------
-                            */
-
-                            return res.status(201).json({
-
-                                success: true,
-
-                                message:
-                                    "Student account created successfully.",
-
-                                student: {
-
-    id: this.lastID,
-
-    firstName,
-
-    lastName,
-
-    studentId,
-
-    className,
-
-    gender,
-
-    dateOfBirth,
-
-    admissionYear,
-
-    house,
-
-    academicSession
-
 }
-                            });
 
-                        }
-                    );
-
-                }
-            );
-
-        } catch (error) {
-
-            console.error(
-                "Create student error:",
-                error
-            );
-
-            res.status(500).json({
-
-                success: false,
-
-                message:
-                    "Server error while creating student."
-
-            });
-
-        }
-
-    }
+const loginLimiter = makeLimiter(
+    config.loginLimit,
+    "Too many sign-in attempts. Please wait a few minutes and try again."
+);
+const bootstrapLimiter = makeLimiter(
+    config.bootstrapLimit,
+    "Too many administrator setup attempts. Please try again later."
+);
+const apiLimiter = makeLimiter(
+    config.apiLimit,
+    "Too many requests. Please slow down and try again."
 );
 
-/*
-=========================================================
-ADMIN — GET ALL STUDENTS
-=========================================================
-*/
+app.use("/api", apiLimiter);
 
-app.get(
-    "/api/admin/students",
-    (req, res) => {
+const identities = {
+    admin: { table: "admins", idColumn: "id", claim: "adminId", reqKey: "admin", role: "admin", hasStatus: false },
+    teacher: { table: "teachers", idColumn: "teacher_id", claim: "teacherId", reqKey: "teacher", role: "teacher", hasStatus: true },
+    student: { table: "students", idColumn: "student_id", claim: "studentId", reqKey: "student", role: "student", hasStatus: true }
+};
 
-        const query = `
-            SELECT
-                id,
-                first_name,
-                last_name,
-                student_id,
-                class_name,
-                gender,
-                date_of_birth,
-                admission_year,
-                house,
-                academic_session
-            FROM students
-            ORDER BY id DESC
-        `;
+function bearerToken(req) {
+    const header = req.headers.authorization || "";
+    const match = header.match(/^Bearer\s+(.+)$/i);
+    return match ? match[1].trim() : null;
+}
 
-        db.all(
-            query,
-            [],
-            (error, students) => {
+function issueToken(role, claimValue, version, claimName) {
+    return jwt.sign(
+        { [claimName]: claimValue, role, ver: version },
+        config.jwtSecret,
+        { expiresIn: config.jwtExpiry }
+    );
+}
 
-                if (error) {
+function requireRole(role) {
+    const identity = identities[role];
 
-                    console.error(
-                        "Get students error:",
-                        error
-                    );
+    return v.asyncHandler(async (req, res, next) => {
+        const token = bearerToken(req);
+        if (!token) v.fail(401, `${role.charAt(0).toUpperCase() + role.slice(1)} authentication required.`);
 
-                    return res.status(500).json({
-
-                        success: false,
-
-                        message:
-                            "Unable to retrieve students."
-
-                    });
-
-                }
-
-
-                const formattedStudents =
-                    students.map(student => ({
-
-                        id:
-                            student.id,
-
-                        firstName:
-                            student.first_name,
-
-                        lastName:
-                            student.last_name,
-
-                        studentId:
-                            student.student_id,
-
-                        className:
-                            student.class_name,
-
-                        gender:
-                            student.gender,
-
-                        dateOfBirth:
-                            student.date_of_birth,
-
-                        admissionYear:
-                            student.admission_year,
-
-                        house:
-                            student.house,
-
-                        academicSession:
-                            student.academic_session
-
-                    }));
-
-
-                return res.json({
-
-                    success: true,
-
-                    students:
-                        formattedStudents
-
-                });
-
-            }
-        );
-
-    }
-);
-
-// ============================================================
-// ADMIN - SAVE STUDENT RESULT
-// ============================================================
-
-app.post(
-    "/api/admin/results",
-    (req, res) => {
-
+        let payload;
         try {
-
-            const {
-                studentId,
-                subject,
-                ca,
-                exam,
-                term,
-                academicSession,
-                published
-            } = req.body;
-
-
-            // --------------------------------------------
-            // VALIDATE REQUIRED INFORMATION
-            // --------------------------------------------
-
-            if (
-                !studentId ||
-                !subject ||
-                ca === undefined ||
-                exam === undefined ||
-                !term ||
-                !academicSession
-            ) {
-
-                return res.status(400).json({
-                    success: false,
-                    message:
-                        "Please provide all required result information."
-                });
-
-            }
-
-
-            // --------------------------------------------
-            // CONVERT SCORES TO NUMBERS
-            // --------------------------------------------
-
-            const caScore = Number(ca);
-            const examScore = Number(exam);
-
-
-            // --------------------------------------------
-            // VALIDATE CA
-            // --------------------------------------------
-
-            if (
-                !Number.isFinite(caScore) ||
-                caScore < 0 ||
-                caScore > 40
-            ) {
-
-                return res.status(400).json({
-                    success: false,
-                    message:
-                        "CA score must be between 0 and 40."
-                });
-
-            }
-
-
-            // --------------------------------------------
-            // VALIDATE EXAM
-            // --------------------------------------------
-
-            if (
-                !Number.isFinite(examScore) ||
-                examScore < 0 ||
-                examScore > 60
-            ) {
-
-                return res.status(400).json({
-                    success: false,
-                    message:
-                        "Exam score must be between 0 and 60."
-                });
-
-            }
-
-
-            // --------------------------------------------
-            // CALCULATE TOTAL
-            // --------------------------------------------
-
-            const total =
-                caScore + examScore;
-
-
-            // --------------------------------------------
-            // CALCULATE GRADE
-            // --------------------------------------------
-
-            let grade;
-
-            if (total >= 80) {
-                grade = "A";
-            } else if (total >= 70) {
-                grade = "B";
-            } else if (total >= 60) {
-                grade = "C";
-            } else if (total >= 50) {
-                grade = "D";
-            } else if (total >= 40) {
-                grade = "E";
-            } else {
-                grade = "F";
-            }
-
-
-            // --------------------------------------------
-            // CALCULATE REMARK
-            // --------------------------------------------
-
-            let remark;
-
-            if (total >= 80) {
-                remark = "Excellent";
-            } else if (total >= 70) {
-                remark = "Very Good";
-            } else if (total >= 60) {
-                remark = "Good";
-            } else if (total >= 50) {
-                remark = "Fair";
-            } else if (total >= 40) {
-                remark = "Needs Improvement";
-            } else {
-                remark = "Poor";
-            }
-
-
-            // --------------------------------------------
-            // CHECK THAT STUDENT EXISTS
-            // --------------------------------------------
-
-            db.get(
-                `
-                SELECT student_id
-                FROM students
-                WHERE student_id = ?
-                `,
-                [studentId],
-                (studentError, student) => {
-
-                    if (studentError) {
-
-                        console.error(
-                            "Student lookup error:",
-                            studentError
-                        );
-
-                        return res.status(500).json({
-                            success: false,
-                            message:
-                                "Unable to verify student."
-                        });
-
-                    }
-
-
-                    if (!student) {
-
-                        return res.status(404).json({
-                            success: false,
-                            message:
-                                "Student was not found."
-                        });
-
-                    }
-
-
-                    // --------------------------------------------
-                    // CHECK FOR EXISTING RESULT
-                    // --------------------------------------------
-
-                    db.get(
-                        `
-                        SELECT id
-                        FROM results
-                        WHERE student_id = ?
-                        AND subject = ?
-                        AND term = ?
-                        AND academic_session = ?
-                        `,
-                        [
-                            studentId,
-                            subject,
-                            term,
-                            academicSession
-                        ],
-                        (existingError, existingResult) => {
-
-                            if (existingError) {
-
-                                console.error(
-                                    "Existing result lookup error:",
-                                    existingError
-                                );
-
-                                return res.status(500).json({
-                                    success: false,
-                                    message:
-                                        "Unable to check existing result."
-                                });
-
-                            }
-
-
-                            // --------------------------------------------
-                            // UPDATE EXISTING RESULT
-                            // --------------------------------------------
-
-                            if (existingResult) {
-
-                                db.run(
-                                    `
-                                    UPDATE results
-
-                                    SET
-                                        ca = ?,
-                                        exam = ?,
-                                        total = ?,
-                                        grade = ?,
-                                        remark = ?,
-                                        published = ?
-
-                                    WHERE id = ?
-                                    `,
-                                    [
-                                        caScore,
-                                        examScore,
-                                        total,
-                                        grade,
-                                        remark,
-                                        published ? 1 : 0,
-                                        existingResult.id
-                                    ],
-                                    function (updateError) {
-
-                                        if (updateError) {
-
-                                            console.error(
-                                                "Result update error:",
-                                                updateError
-                                            );
-
-                                            return res.status(500).json({
-                                                success: false,
-                                                message:
-                                                    "Unable to update result."
-                                            });
-
-                                        }
-
-
-                                        return res.json({
-                                            success: true,
-                                            message:
-                                                published
-                                                    ? "Result published successfully."
-                                                    : "Result draft saved successfully.",
-
-                                            result: {
-                                                id: existingResult.id,
-                                                studentId,
-                                                subject,
-                                                ca: caScore,
-                                                exam: examScore,
-                                                total,
-                                                grade,
-                                                remark,
-                                                term,
-                                                academicSession,
-                                                published:
-                                                    published ? 1 : 0
-                                            }
-                                        });
-
-                                    }
-                                );
-
-                                return;
-                            }
-
-
-                            // --------------------------------------------
-                            // CREATE NEW RESULT
-                            // --------------------------------------------
-
-                            db.run(
-                                `
-                                INSERT INTO results (
-                                    student_id,
-                                    subject,
-                                    ca,
-                                    exam,
-                                    total,
-                                    grade,
-                                    remark,
-                                    term,
-                                    academic_session,
-                                    published
-                                )
-
-                                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                                `,
-                                [
-                                    studentId,
-                                    subject,
-                                    caScore,
-                                    examScore,
-                                    total,
-                                    grade,
-                                    remark,
-                                    term,
-                                    academicSession,
-                                    published ? 1 : 0
-                                ],
-                                function (insertError) {
-
-                                    if (insertError) {
-
-                                        console.error(
-                                            "Result insert error:",
-                                            insertError
-                                        );
-
-                                        return res.status(500).json({
-                                            success: false,
-                                            message:
-                                                "Unable to save result."
-                                        });
-
-                                    }
-
-
-                                    return res.status(201).json({
-                                        success: true,
-                                        message:
-                                            published
-                                                ? "Result published successfully."
-                                                : "Result draft saved successfully.",
-
-                                        result: {
-                                            id: this.lastID,
-                                            studentId,
-                                            subject,
-                                            ca: caScore,
-                                            exam: examScore,
-                                            total,
-                                            grade,
-                                            remark,
-                                            term,
-                                            academicSession,
-                                            published:
-                                                published ? 1 : 0
-                                        }
-                                    });
-
-                                }
-                            );
-
-                        }
-                    );
-
-                }
-            );
-
+            payload = jwt.verify(token, config.jwtSecret);
         } catch (error) {
-
-            console.error(
-                "Save result error:",
-                error
-            );
-
-            return res.status(500).json({
-                success: false,
-                message:
-                    "Server error while saving result."
-            });
-
+            v.fail(401, "Invalid or expired login session.");
         }
 
-    }
-);
-
-/*
-=========================================================
-STUDENT LOGIN
-=========================================================
-*/
-
-app.post(
-    "/api/auth/student-login",
-    (req, res) => {
-
-        const {
-            studentId,
-            password
-        } = req.body;
-
-
-        /*
-        ---------------------------------------------
-        VALIDATION
-        ---------------------------------------------
-        */
-
-        if (!studentId || !password) {
-
-            return res.status(400).json({
-
-                success: false,
-
-                message:
-                    "Student ID and password are required."
-
-            });
-
+        if (payload.role !== role) {
+            v.fail(403, `${role.charAt(0).toUpperCase() + role.slice(1)} access required.`);
         }
 
-
-        /*
-        ---------------------------------------------
-        FIND STUDENT
-        ---------------------------------------------
-        */
-
-        db.get(
-            `
-            SELECT *
-            FROM students
-            WHERE student_id = ?
-            `,
-            [studentId],
-            async (error, student) => {
-
-                if (error) {
-
-                    console.error(error);
-
-                    return res.status(500).json({
-
-                        success: false,
-
-                        message:
-                            "Unable to process login."
-
-                    });
-
-                }
-
-
-                /*
-                -----------------------------------------
-                DON'T REVEAL WHETHER ID EXISTS
-                -----------------------------------------
-                */
-
-                if (!student) {
-
-                    return res.status(401).json({
-
-                        success: false,
-
-                        message:
-                            "Invalid Student ID or password."
-
-                    });
-
-                }
-
-
-                /*
-                -----------------------------------------
-                CHECK PASSWORD
-                -----------------------------------------
-                */
-
-                const passwordCorrect =
-                    await bcrypt.compare(
-                        password,
-                        student.password
-                    );
-
-
-                if (!passwordCorrect) {
-
-                    return res.status(401).json({
-
-                        success: false,
-
-                        message:
-                            "Invalid Student ID or password."
-
-                    });
-
-                }
-
-
-                /*
-                -----------------------------------------
-                CREATE AUTHENTICATION TOKEN
-                -----------------------------------------
-                */
-
-                const token =
-                    jwt.sign(
-
-                        {
-                            studentId:
-                                student.student_id,
-
-                            role:
-                                "student"
-
-                        },
-
-                        JWT_SECRET,
-
-                        {
-                            expiresIn:
-                                "2h"
-                        }
-
-                    );
-
-
-                /*
-                -----------------------------------------
-                REMOVE PASSWORD FROM RESPONSE
-                -----------------------------------------
-                */
-
-                delete student.password;
-
-
-                /*
-                -----------------------------------------
-                LOGIN SUCCESS
-                -----------------------------------------
-                */
-
-                return res.json({
-
-                    success: true,
-
-                    message:
-                        "Login successful.",
-
-                    token,
-
-                    student: {
-
-                        id:
-                            student.id,
-
-                        firstName:
-                            student.first_name,
-
-                        lastName:
-                            student.last_name,
-
-                        studentId:
-                            student.student_id,
-
-                        className:
-                            student.class_name,
-
-                        gender:
-                            student.gender,
-
-                        dateOfBirth:
-                            student.date_of_birth,
-
-                        admissionYear:
-                            student.admission_year,
-
-                        house:
-                            student.house,
-
-                        academicSession:
-                            student.academic_session
-
-                    }
-
-                });
-
-            }
-
+        const statusField = identity.hasStatus ? ", status" : "";
+        const row = await db.get(
+            `SELECT ${identity.idColumn} AS recordKey, token_version AS tokenVersion${statusField}
+             FROM ${identity.table}
+             WHERE ${identity.idColumn} = ?`,
+            [payload[identity.claim]]
         );
 
-    }
-);
-
-/*
-=========================================================
-STUDENT AUTHENTICATION MIDDLEWARE
-=========================================================
-*/
-
-function authenticateStudent(req, res, next) {
-
-    const authHeader = req.headers.authorization;
-
-    if (!authHeader) {
-        return res.status(401).json({
-            success: false,
-            message: "Authentication required."
-        });
-    }
-
-    const token = authHeader.split(" ")[1];
-
-    if (!token) {
-        return res.status(401).json({
-            success: false,
-            message: "Authentication token missing."
-        });
-    }
-
-    try {
-
-        const decoded = jwt.verify(
-            token,
-            JWT_SECRET
-        );
-
-        if (decoded.role !== "student") {
-            return res.status(403).json({
-                success: false,
-                message: "Student access required."
-            });
+        if (!row) v.fail(401, "This account no longer exists.");
+        if (identity.hasStatus && row.status && row.status !== "active") {
+            v.fail(403, "This account is inactive.");
+        }
+        if (Number(payload.ver || 0) !== Number(row.tokenVersion || 0)) {
+            v.fail(401, "Your session was invalidated. Please sign in again.");
         }
 
-        req.studentId = decoded.studentId;
-
+        req[identity.reqKey] = {
+            key: row.recordKey,
+            tokenVersion: Number(row.tokenVersion || 0)
+        };
         next();
-
-    } catch (error) {
-
-        return res.status(401).json({
-            success: false,
-            message: "Invalid or expired login session."
-        });
-
-    }
+    });
 }
 
+function hashPassword(plain) {
+    return bcrypt.hash(plain, config.bcryptRounds);
+}
 
-/*
-=========================================================
-GET LOGGED-IN STUDENT PROFILE
-=========================================================
-*/
+function isDuplicate(error) {
+    return Boolean(error && (
+        error.code === "SQLITE_CONSTRAINT_UNIQUE" ||
+        error.code === "SQLITE_CONSTRAINT_PRIMARYKEY" ||
+        /UNIQUE constraint failed/i.test(error.message || "")
+    ));
+}
 
-app.get(
-    "/api/student/profile",
-    authenticateStudent,
-    (req, res) => {
+function constantTimeEqual(left, right) {
+    const a = Buffer.from(String(left));
+    const b = Buffer.from(String(right));
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
 
-        db.get(
-            `
-            SELECT
-                id,
-                first_name,
-                last_name,
-                student_id,
-                class_name,
-                gender,
-                date_of_birth,
-                admission_year,
-                house,
-                academic_session
-            FROM students
-            WHERE student_id = ?
-            `,
-            [req.studentId],
-            (error, student) => {
+function normalizeUsername(value) {
+    const cleaned = v.requiredText(value, "Username", 100);
+    if (cleaned.includes("@")) return v.email(cleaned, "Username", true);
+    return v.identifier(cleaned, "Username").toLowerCase();
+}
 
-                if (error) {
-
-                    console.error(error);
-
-                    return res.status(500).json({
-                        success: false,
-                        message: "Unable to retrieve student profile."
-                    });
-
-                }
-
-                if (!student) {
-
-                    return res.status(404).json({
-                        success: false,
-                        message: "Student account not found."
-                    });
-
-                }
-
-                res.json({
-
-                    success: true,
-
-                    student: {
-
-                        id: student.id,
-
-                        firstName:
-                            student.first_name,
-
-                        lastName:
-                            student.last_name,
-
-                        fullName:
-                            `${student.first_name} ${student.last_name}`,
-
-                        studentId:
-                            student.student_id,
-
-                        className:
-                            student.class_name,
-
-                        gender:
-                            student.gender,
-
-                        dateOfBirth:
-                            student.date_of_birth,
-
-                        admissionYear:
-                            student.admission_year,
-
-                        house:
-                            student.house,
-
-                        academicSession:
-                            student.academic_session
-
-                    }
-
-                });
-
-            }
-        );
-
-    }
-);
-
-
-// ============================================================
-// ADMIN DASHBOARD STATISTICS
-// ============================================================
-
-app.get("/api/admin/stats", (req, res) => {
-
-    const queries = {
-
-        // Total students currently stored
-        totalStudents: `
-            SELECT COUNT(*) AS count
-            FROM students
-        `,
-
-        // Number of different classes currently represented
-        totalClasses: `
-            SELECT COUNT(DISTINCT class_name) AS count
-            FROM students
-            WHERE class_name IS NOT NULL
-            AND TRIM(class_name) != ''
-        `,
-
-        // Number of result records that have not been published
-        pendingResults: `
-            SELECT COUNT(*) AS count
-            FROM results
-            WHERE published = 0
-        `
-
+function formatStudent(row) {
+    return {
+        id: row.id,
+        firstName: row.first_name,
+        lastName: row.last_name,
+        fullName: `${row.first_name} ${row.last_name}`,
+        studentId: row.student_id,
+        className: row.class_name,
+        gender: row.gender,
+        dateOfBirth: row.date_of_birth,
+        admissionYear: row.admission_year,
+        house: row.house,
+        academicSession: row.academic_session,
+        status: row.status || "active",
+        createdAt: row.created_at
     };
+}
 
+function formatTeacher(row) {
+    return {
+        id: row.id,
+        firstName: row.first_name,
+        lastName: row.last_name,
+        teacherId: row.teacher_id,
+        gender: row.gender,
+        dateOfBirth: row.date_of_birth,
+        phone: row.phone,
+        email: row.email,
+        subject: row.subject,
+        className: row.class_name,
+        academicSession: row.academic_session,
+        status: row.status || "active",
+        createdAt: row.created_at
+    };
+}
 
-    db.get(
-        queries.totalStudents,
-        [],
-        (studentError, studentResult) => {
+function formatAdmission(row) {
+    return {
+        id: row.id,
+        applicationId: row.application_id,
+        childFirstName: row.child_first_name,
+        childLastName: row.child_last_name,
+        gender: row.gender,
+        dateOfBirth: row.date_of_birth,
+        classApplied: row.class_applied,
+        academicSession: row.academic_session,
+        admissionYear: row.admission_year,
+        parentFirstName: row.parent_first_name,
+        parentLastName: row.parent_last_name,
+        parentPhone: row.parent_phone,
+        parentEmail: row.parent_email,
+        address: row.address,
+        city: row.city,
+        state: row.state,
+        previousSchool: row.previous_school,
+        status: row.status,
+        createdAt: row.created_at
+    };
+}
 
-            if (studentError) {
+function formatResult(row) {
+    return {
+        id: row.id,
+        studentId: row.student_id,
+        studentName: row.student_name,
+        className: row.class_name,
+        subject: row.subject,
+        ca: row.ca,
+        exam: row.exam,
+        total: row.total,
+        grade: row.grade,
+        remark: row.remark,
+        term: row.term,
+        academicSession: row.academic_session,
+        published: Number(row.published) === 1,
+        createdAt: row.created_at
+    };
+}
 
-                console.error(
-                    "Dashboard student count error:",
-                    studentError
-                );
+async function changePassword(identity, key, currentPassword, newPassword) {
+    if (typeof currentPassword !== "string" || !currentPassword) {
+        v.fail(400, "Current password is required.");
+    }
+    const cleanNewPassword = v.password(newPassword, "New password");
 
-                return res.status(500).json({
-                    success: false,
-                    message:
-                        "Unable to load student statistics."
-                });
+    const account = await db.get(
+        `SELECT password, token_version AS tokenVersion FROM ${identity.table} WHERE ${identity.idColumn} = ?`,
+        [key]
+    );
+    if (!account) v.fail(404, "Account not found.");
 
-            }
+    const valid = await bcrypt.compare(currentPassword, account.password);
+    if (!valid) v.fail(400, "Current password is incorrect.");
 
-
-            db.get(
-                queries.totalClasses,
-                [],
-                (classError, classResult) => {
-
-                    if (classError) {
-
-                        console.error(
-                            "Dashboard class count error:",
-                            classError
-                        );
-
-                        return res.status(500).json({
-                            success: false,
-                            message:
-                                "Unable to load class statistics."
-                        });
-
-                    }
-
-
-                    db.get(
-                        queries.pendingResults,
-                        [],
-                        (resultError, resultResult) => {
-
-                            if (resultError) {
-
-                                console.error(
-                                    "Dashboard pending result count error:",
-                                    resultError
-                                );
-
-                                return res.status(500).json({
-                                    success: false,
-                                    message:
-                                        "Unable to load pending statistics."
-                                });
-
-                            }
-
-
-                            return res.json({
-
-                                success: true,
-
-                                stats: {
-
-                                    totalStudents:
-                                        studentResult.count,
-
-                                    totalClasses:
-                                        classResult.count,
-
-                                    teachers:
-                                        null,
-
-                                    pendingTasks:
-                                        resultResult.count
-
-                                }
-
-                            });
-
-                        }
-                    );
-
-                }
-            );
-
-        }
+    const nextVersion = Number(account.tokenVersion || 0) + 1;
+    await db.run(
+        `UPDATE ${identity.table} SET password = ?, token_version = ? WHERE ${identity.idColumn} = ?`,
+        [await hashPassword(cleanNewPassword), nextVersion, key]
     );
 
-});
+    return issueToken(identity.role, key, nextVersion, identity.claim);
+}
 
-/*
-=========================================================
-START SERVER
-=========================================================
-*/
+function dynamicUpdate(table, keyColumn, key, allowed, body) {
+    const assignments = [];
+    const values = [];
 
-
-
-/*
-=========================================================
-ADMISSIONS � PUBLIC SUBMIT APPLICATION
-=========================================================
-*/
-
-app.post('/api/admissions', (req, res) => {
-  try {
-    const {
-      childFirstName,
-      childLastName,
-      gender,
-      dateOfBirth,
-      classApplied,
-      academicSession,
-      admissionYear,
-      parentFirstName,
-      parentLastName,
-      parentPhone,
-      parentEmail,
-      address,
-      city,
-      state,
-      previousSchool
-    } = req.body;
-
-    if (!childFirstName || !childLastName || !parentFirstName || !parentLastName || !parentPhone || !classApplied) {
-      return res.status(400).json({ success: false, message: 'Please provide required information.' });
+    for (const [column, value] of Object.entries(body)) {
+        if (Object.prototype.hasOwnProperty.call(allowed, column)) {
+            assignments.push(`${column} = ?`);
+            values.push(value);
+        }
     }
 
-    const applicationId = 'AD-' + Date.now() + Math.random().toString(36).slice(2, 6).toUpperCase();
+    if (!assignments.length) v.fail(400, "No updatable fields were supplied.");
+    values.push(key);
 
-    const query = `
-      INSERT INTO admissions (
-        application_id,
-        child_first_name,
-        child_last_name,
-        gender,
-        date_of_birth,
-        class_applied,
-        academic_session,
-        admission_year,
-        parent_first_name,
-        parent_last_name,
-        parent_phone,
-        parent_email,
-        address,
-        city,
-        state,
-        previous_school,
-        status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
-    `;
+    return db.run(`UPDATE ${table} SET ${assignments.join(", ")} WHERE ${keyColumn} = ?`, values);
+}
+
+app.use(express.static(config.publicDir, {
+    index: "index.html",
+    dotfiles: "deny",
+    redirect: true
+}));
+
+app.get("/api/test", (req, res) => v.ok(res, {}, "School website backend is working!"));
+
+app.post("/api/auth/logout", (req, res) => {
+    v.ok(res, {}, "Signed out. Discard the stored access token.");
+});
+
+app.get("/api/auth/admin-setup-status", v.asyncHandler(async (req, res) => {
+    const row = await db.get("SELECT COUNT(*) AS count FROM admins");
+    v.ok(res, { setupAvailable: Number(row.count) === 0 }, "Administrator setup status loaded.");
+}));
+
+app.post("/api/auth/admin-register", bootstrapLimiter, v.asyncHandler(async (req, res) => {
+    const adminCount = await db.get("SELECT COUNT(*) AS count FROM admins");
+    if (Number(adminCount.count) > 0) {
+        v.fail(403, "Administrator registration is closed. Ask an existing administrator to create an account.");
+    }
+
+    const setupCode = v.requiredText(req.body.setupCode, "Setup code", 100);
+    if (!constantTimeEqual(setupCode, config.adminSetupCode)) {
+        v.fail(401, "Invalid administrator setup code.");
+    }
+
+    const fullname = v.requiredText(req.body.fullname, "Full name", 120);
+    const username = normalizeUsername(req.body.username);
+    const plain = v.password(req.body.password);
+
+    try {
+        const result = await db.run(
+            "INSERT INTO admins (fullname, username, password, role, token_version) VALUES (?, ?, ?, 'admin', 0)",
+            [fullname, username, await hashPassword(plain)]
+        );
+        v.ok(res, { adminId: result.lastID }, "Administrator account created successfully.", 201);
+    } catch (error) {
+        if (isDuplicate(error)) v.fail(409, "An administrator with this username already exists.");
+        throw error;
+    }
+}));
+
+app.post("/api/auth/admin-login", loginLimiter, v.asyncHandler(async (req, res) => {
+    const username = normalizeUsername(req.body.username);
+    if (typeof req.body.password !== "string" || !req.body.password) {
+        v.fail(400, "Password is required.");
+    }
+
+    const admin = await db.get(
+        "SELECT id, fullname, username, password, role, token_version AS tokenVersion FROM admins WHERE username = ?",
+        [username]
+    );
+    const valid = admin ? await bcrypt.compare(req.body.password, admin.password) : false;
+    if (!admin || !valid) v.fail(401, "Invalid administrator username or password.");
+
+    const token = issueToken("admin", admin.id, admin.tokenVersion, "adminId");
+    v.ok(res, {
+        token,
+        admin: { id: admin.id, username: admin.username, fullName: admin.fullname }
+    }, "Administrator login successful.");
+}));
+
+app.post("/api/auth/teacher-login", loginLimiter, v.asyncHandler(async (req, res) => {
+    const teacherId = v.identifier(req.body.teacherId, "Teacher ID");
+    if (typeof req.body.password !== "string" || !req.body.password) {
+        v.fail(400, "Password is required.");
+    }
+
+    const teacher = await db.get("SELECT * FROM teachers WHERE teacher_id = ?", [teacherId]);
+    const valid = teacher ? await bcrypt.compare(req.body.password, teacher.password) : false;
+    if (!teacher || !valid) v.fail(401, "Invalid Teacher ID or password.");
+    if (teacher.status && teacher.status !== "active") v.fail(403, "This teacher account is inactive.");
+
+    const token = issueToken("teacher", teacher.teacher_id, teacher.token_version, "teacherId");
+    v.ok(res, { token, teacher: formatTeacher(teacher) }, "Teacher login successful.");
+}));
+
+app.post("/api/auth/student-login", loginLimiter, v.asyncHandler(async (req, res) => {
+    const studentId = v.identifier(req.body.studentId, "Student ID");
+    if (typeof req.body.password !== "string" || !req.body.password) {
+        v.fail(400, "Password is required.");
+    }
+
+    const student = await db.get("SELECT * FROM students WHERE student_id = ?", [studentId]);
+    const valid = student ? await bcrypt.compare(req.body.password, student.password) : false;
+    if (!student || !valid) v.fail(401, "Invalid Student ID or password.");
+    if (student.status && student.status !== "active") v.fail(403, "This student account is inactive.");
+
+    const token = issueToken("student", student.student_id, student.token_version, "studentId");
+    v.ok(res, { token, student: formatStudent(student) }, "Login successful.");
+}));
+
+app.use("/api/admin", requireRole("admin"));
+
+app.get("/api/admin/me", v.asyncHandler(async (req, res) => {
+    const admin = await db.get(
+        "SELECT id, fullname, username, role FROM admins WHERE id = ?",
+        [req.admin.key]
+    );
+    if (!admin) v.fail(401, "Administrator account no longer exists.");
+
+    v.ok(res, {
+        admin: { id: admin.id, username: admin.username, fullName: admin.fullname }
+    }, "Administrator session verified.");
+}));
+
+app.post("/api/admin/change-password", v.asyncHandler(async (req, res) => {
+    const token = await changePassword(identities.admin, req.admin.key, req.body.currentPassword, req.body.newPassword);
+    v.ok(res, { token }, "Administrator password changed successfully. Older sessions are no longer valid.");
+}));
+
+app.post("/api/admin/admins", v.asyncHandler(async (req, res) => {
+    const fullname = v.requiredText(req.body.fullname, "Full name", 120);
+    const username = normalizeUsername(req.body.username);
+    const plain = v.password(req.body.password);
+
+    try {
+        const result = await db.run(
+            "INSERT INTO admins (fullname, username, password, role, token_version) VALUES (?, ?, ?, 'admin', 0)",
+            [fullname, username, await hashPassword(plain)]
+        );
+        v.ok(res, { adminId: result.lastID }, "Administrator account created successfully.", 201);
+    } catch (error) {
+        if (isDuplicate(error)) v.fail(409, "An administrator with this username already exists.");
+        throw error;
+    }
+}));
+
+app.get("/api/admin/teachers", v.asyncHandler(async (req, res) => {
+    const rows = await db.all("SELECT * FROM teachers ORDER BY id DESC");
+    v.ok(res, { teachers: rows.map(formatTeacher) }, "Teachers loaded.");
+}));
+
+app.get("/api/admin/teachers/:teacherId", v.asyncHandler(async (req, res) => {
+    const row = await db.get("SELECT * FROM teachers WHERE teacher_id = ?", [v.identifier(req.params.teacherId, "Teacher ID")]);
+    if (!row) v.fail(404, "Teacher not found.");
+    v.ok(res, { teacher: formatTeacher(row) }, "Teacher loaded.");
+}));
+
+app.post("/api/admin/teachers", v.asyncHandler(async (req, res) => {
+    const teacherId = v.identifier(req.body.teacherId, "Teacher ID");
+    const plain = v.password(req.body.password);
+    const email = v.email(req.body.email, "Email address");
 
     const values = [
-      applicationId,
-      childFirstName.trim(),
-      childLastName.trim(),
-      gender || null,
-      dateOfBirth || null,
-      classApplied || null,
-      academicSession || null,
-      admissionYear || null,
-      parentFirstName.trim(),
-      parentLastName.trim(),
-      parentPhone.trim(),
-      parentEmail || null,
-      address || null,
-      city || null,
-      state || null,
-      previousSchool || null
+        v.requiredText(req.body.firstName, "First name", 80),
+        v.requiredText(req.body.lastName, "Last name", 80),
+        teacherId,
+        await hashPassword(plain),
+        v.optionalText(req.body.gender, 20),
+        v.dateString(req.body.dateOfBirth, "Date of birth"),
+        v.optionalText(req.body.phone, 40),
+        email,
+        v.optionalText(req.body.subject, 80),
+        v.optionalText(req.body.className, 80),
+        v.academicSession(req.body.academicSession)
     ];
 
-    db.run(query, values, function (err) {
-      if (err) {
-        console.error('Admission insert error:', err);
-        return res.status(500).json({ success: false, message: 'Unable to submit admission application.' });
-      }
-      return res.status(201).json({ success: true, message: 'Admission application submitted successfully.', application: { id: this.lastID, applicationId } });
-    });
-  } catch (error) {
-    console.error('Admission error:', error);
-    return res.status(500).json({ success: false, message: 'Server error while submitting application.' });
-  }
-});
-
-/*
-=========================================================
-ADMIN � GET ADMISSIONS
-=========================================================
-*/
-
-app.get('/api/admin/admissions', (req, res) => {
-  const query = `
-    SELECT id, application_id, child_first_name, child_last_name, gender, date_of_birth, class_applied, academic_session, admission_year,
-           parent_first_name, parent_last_name, parent_phone, parent_email, address, city, state, previous_school, status, created_at
-    FROM admissions
-    ORDER BY id DESC
-  `;
-  db.all(query, [], (error, rows) => {
-    if (error) {
-      console.error('Get admissions error:', error);
-      return res.status(500).json({ success: false, message: 'Unable to retrieve admissions.' });
-    }
-    const admissions = rows.map(a => ({
-      id: a.id,
-      applicationId: a.application_id,
-      childFirstName: a.child_first_name,
-      childLastName: a.child_last_name,
-      gender: a.gender,
-      dateOfBirth: a.date_of_birth,
-      classApplied: a.class_applied,
-      academicSession: a.academic_session,
-      admissionYear: a.admission_year,
-      parentFirstName: a.parent_first_name,
-      parentLastName: a.parent_last_name,
-      parentPhone: a.parent_phone,
-      parentEmail: a.parent_email,
-      address: a.address,
-      city: a.city,
-      state: a.state,
-      previousSchool: a.previous_school,
-      status: a.status,
-      createdAt: a.created_at
-    }));
-    return res.json({ success: true, admissions });
-  });
-});
-
-/*
-=========================================================
-ADMIN � UPDATE ADMISSION STATUS
-=========================================================
-*/
-
-app.put('/api/admin/admissions/:id/status', (req, res) => {
-  const id = req.params.id;
-  const { status } = req.body;
-  if (!status || !['pending', 'reviewing', 'accepted', 'rejected'].includes(status)) {
-    return res.status(400).json({ success: false, message: 'Invalid status.' });
-  }
-  db.run('UPDATE admissions SET status = ? WHERE id = ?', [status, id], function (err) {
-    if (err) {
-      console.error('Update admission status error:', err);
-      return res.status(500).json({ success: false, message: 'Unable to update admission status.' });
-    }
-    if (this.changes === 0) {
-      return res.status(404).json({ success: false, message: 'Admission application not found.' });
-    }
-
-    // Notify the parent when the application reaches a final decision.
-    if (status === 'accepted' || status === 'rejected') {
-
-      db.get('SELECT * FROM admissions WHERE id = ?', [id], async (loadError, admission) => {
-        if (loadError) {
-          console.error('Load admission for notification error:', loadError);
-          return res.json({
-            success: true,
-            message: 'Admission status updated.',
-            notification: {
-              notifying: false,
-              summary: 'Status updated, but the application could not be loaded for notification.'
+    try {
+        const result = await db.run(`
+            INSERT INTO teachers
+                (first_name, last_name, teacher_id, password, gender, date_of_birth,
+                 phone, email, subject, class_name, academic_session, status, token_version)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', 0)
+        `, values);
+        v.ok(res, {
+            teacher: {
+                id: result.lastID,
+                firstName: values[0],
+                lastName: values[1],
+                teacherId,
+                gender: values[4],
+                dateOfBirth: values[5],
+                phone: values[6],
+                email,
+                subject: values[8],
+                className: values[9],
+                academicSession: values[10],
+                status: "active"
             }
-          });
-        }
+        }, "Teacher account created successfully.", 201);
+    } catch (error) {
+        if (isDuplicate(error)) v.fail(409, "A teacher with this ID already exists.");
+        throw error;
+    }
+}));
 
-        const notification = await sendAdmissionStatusNotification(db, admission, status);
+app.put("/api/admin/teachers/:teacherId", v.asyncHandler(async (req, res) => {
+    const teacherId = v.identifier(req.params.teacherId, "Teacher ID");
+    const existing = await db.get("SELECT id FROM teachers WHERE teacher_id = ?", [teacherId]);
+    if (!existing) v.fail(404, "Teacher not found.");
 
-        return res.json({
-          success: true,
-          message: 'Admission status updated.',
-          notification
-        });
-      });
-
-      return;
+    const updates = {};
+    if (req.body.firstName !== undefined) updates.first_name = v.requiredText(req.body.firstName, "First name", 80);
+    if (req.body.lastName !== undefined) updates.last_name = v.requiredText(req.body.lastName, "Last name", 80);
+    if (req.body.gender !== undefined) updates.gender = v.optionalText(req.body.gender, 20);
+    if (req.body.dateOfBirth !== undefined) updates.date_of_birth = v.dateString(req.body.dateOfBirth, "Date of birth");
+    if (req.body.phone !== undefined) updates.phone = v.optionalText(req.body.phone, 40);
+    if (req.body.email !== undefined) updates.email = v.email(req.body.email, "Email address");
+    if (req.body.subject !== undefined) updates.subject = v.optionalText(req.body.subject, 80);
+    if (req.body.className !== undefined) updates.class_name = v.optionalText(req.body.className, 80);
+    if (req.body.academicSession !== undefined) updates.academic_session = v.academicSession(req.body.academicSession);
+    if (req.body.status !== undefined) updates.status = v.choice(req.body.status, ["active", "inactive"], "Status");
+    if (req.body.password !== undefined && req.body.password !== "") {
+        updates.password = await hashPassword(v.password(req.body.password));
     }
 
-    return res.json({ success: true, message: 'Admission status updated.' });
-  });
-});
+    await dynamicUpdate("teachers", "teacher_id", teacherId, {
+        first_name: "firstName", last_name: "lastName", gender: "gender",
+        date_of_birth: "dateOfBirth", phone: "phone", email: "email",
+        subject: "subject", class_name: "className", academic_session: "academicSession",
+        status: "status", password: "password"
+    }, updates);
 
+    v.ok(res, {}, "Teacher updated successfully.");
+}));
 
+app.put("/api/admin/teachers/:teacherId/assign", v.asyncHandler(async (req, res) => {
+    const teacherId = v.identifier(req.params.teacherId, "Teacher ID");
+    const updates = {};
+    if (req.body.subject !== undefined) updates.subject = v.optionalText(req.body.subject, 80);
+    if (req.body.className !== undefined) updates.class_name = v.optionalText(req.body.className, 80);
+    if (req.body.academicSession !== undefined) updates.academic_session = v.academicSession(req.body.academicSession);
 
-/*
-=========================================================
-ADMIN REGISTRATION
-=========================================================
-*/
+    const result = await dynamicUpdate("teachers", "teacher_id", teacherId, {
+        subject: "subject", class_name: "className", academic_session: "academicSession"
+    }, updates);
+    if (!result.changes) v.fail(404, "Teacher not found.");
 
-app.post('/api/auth/admin-register', async (req, res) => {
-  try {
-    const { fullname, username, password } = req.body;
-    if (!fullname || !username || !password) {
-      return res.status(400).json({ success: false, message: 'Please provide all required information.' });
-    }
-    if (password.length < 6) {
-      return res.status(400).json({ success: false, message: 'Password must be at least 6 characters.' });
-    }
+    v.ok(res, {}, "Teacher assignment updated successfully.");
+}));
 
-    db.get('SELECT id FROM admins WHERE username = ?', [username.trim()], async (err, existing) => {
-      if (err) {
-        console.error('Admin check error:', err);
-        return res.status(500).json({ success: false, message: 'Unable to check admin account.' });
-      }
-      if (existing) {
-        return res.status(409).json({ success: false, message: 'An admin with this username already exists.' });
-      }
+app.patch("/api/admin/teachers/:teacherId/status", v.asyncHandler(async (req, res) => {
+    const teacherId = v.identifier(req.params.teacherId, "Teacher ID");
+    const status = v.choice(req.body.status, ["active", "inactive"], "Status");
+    const result = await db.run(
+        "UPDATE teachers SET status = ?, token_version = token_version + 1 WHERE teacher_id = ?",
+        [status, teacherId]
+    );
+    if (!result.changes) v.fail(404, "Teacher not found.");
+    v.ok(res, { status }, `Teacher account ${status} successfully.`);
+}));
 
-      const hashed = await bcrypt.hash(password, 10);
-      db.run('INSERT INTO admins (fullname, username, password, role) VALUES (?, ?, ?, ?)', [
-        fullname.trim(),
-        username.trim(),
-        hashed,
-        'admin'
-      ], function (e) {
-        if (e) {
-          console.error('Admin create error:', e);
-          return res.status(500).json({ success: false, message: 'Unable to create admin account.' });
-        }
-        return res.status(201).json({ success: true, message: 'Admin account created successfully.', adminId: this.lastID });
-      });
-    });
-  } catch (e) {
-    console.error('Admin register error:', e);
-    return res.status(500).json({ success: false, message: 'Server error while creating admin account.' });
-  }
-});
+app.get("/api/admin/students", v.asyncHandler(async (req, res) => {
+    const rows = await db.all("SELECT * FROM students ORDER BY id DESC");
+    v.ok(res, { students: rows.map(formatStudent) }, "Students loaded.");
+}));
 
+app.get("/api/admin/students/:studentId", v.asyncHandler(async (req, res) => {
+    const row = await db.get("SELECT * FROM students WHERE student_id = ?", [v.identifier(req.params.studentId, "Student ID")]);
+    if (!row) v.fail(404, "Student not found.");
+    v.ok(res, { student: formatStudent(row) }, "Student loaded.");
+}));
 
-/*
-=========================================================
-ADMIN LOGIN
-=========================================================
-*/
+app.post("/api/admin/students", v.asyncHandler(async (req, res) => {
+    const studentId = v.identifier(req.body.studentId, "Student ID");
+    const plain = v.password(req.body.password);
 
-app.post("/api/auth/admin-login", (req, res) => {
+    const values = [
+        v.requiredText(req.body.firstName, "First name", 80),
+        v.requiredText(req.body.lastName, "Last name", 80),
+        studentId,
+        await hashPassword(plain),
+        v.requiredText(req.body.className, "Class", 80),
+        v.optionalText(req.body.gender, 20),
+        v.dateString(req.body.dateOfBirth, "Date of birth"),
+        req.body.admissionYear === undefined || req.body.admissionYear === ""
+            ? null
+            : Number(req.body.admissionYear),
+        v.optionalText(req.body.house, 60),
+        v.academicSession(req.body.academicSession)
+    ];
 
-    const {
-        username,
-        password
-    } = req.body;
-
-
-    if (!username || !password) {
-
-        return res.status(400).json({
-            success: false,
-            message: "Username and password are required."
-        });
-
+    if (values[7] !== null && (!Number.isInteger(values[7]) || values[7] < 1900 || values[7] > 2100)) {
+        v.fail(400, "Admission year must be a valid year.");
     }
 
-
-    db.get(
-        `
-        SELECT id, fullname, username, password, role
-        FROM admins
-        WHERE username = ?
-        `,
-        [username.trim()],
-        async (error, admin) => {
-
-            if (error) {
-
-                console.error(
-                    "Admin login lookup error:",
-                    error
-                );
-
-                return res.status(500).json({
-                    success: false,
-                    message:
-                        "Unable to process administrator login."
-                });
-
+    try {
+        const result = await db.run(`
+            INSERT INTO students
+                (first_name, last_name, student_id, password, class_name, gender,
+                 date_of_birth, admission_year, house, academic_session, status, token_version)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', 0)
+        `, values);
+        v.ok(res, {
+            student: {
+                id: result.lastID,
+                firstName: values[0],
+                lastName: values[1],
+                studentId,
+                className: values[4],
+                gender: values[5],
+                dateOfBirth: values[6],
+                admissionYear: values[7],
+                house: values[8],
+                academicSession: values[9],
+                status: "active"
             }
+        }, "Student account created successfully.", 201);
+    } catch (error) {
+        if (isDuplicate(error)) v.fail(409, "A student with this Student ID already exists.");
+        throw error;
+    }
+}));
 
+app.put("/api/admin/students/:studentId", v.asyncHandler(async (req, res) => {
+    const studentId = v.identifier(req.params.studentId, "Student ID");
+    const existing = await db.get("SELECT id FROM students WHERE student_id = ?", [studentId]);
+    if (!existing) v.fail(404, "Student not found.");
 
-            // Same message for a missing account and a wrong
-            // password so we never reveal which one failed.
-            if (!admin) {
+    const updates = {};
+    if (req.body.firstName !== undefined) updates.first_name = v.requiredText(req.body.firstName, "First name", 80);
+    if (req.body.lastName !== undefined) updates.last_name = v.requiredText(req.body.lastName, "Last name", 80);
+    if (req.body.className !== undefined) updates.class_name = v.requiredText(req.body.className, "Class", 80);
+    if (req.body.gender !== undefined) updates.gender = v.optionalText(req.body.gender, 20);
+    if (req.body.dateOfBirth !== undefined) updates.date_of_birth = v.dateString(req.body.dateOfBirth, "Date of birth");
+    if (req.body.house !== undefined) updates.house = v.optionalText(req.body.house, 60);
+    if (req.body.academicSession !== undefined) updates.academic_session = v.academicSession(req.body.academicSession);
+    if (req.body.status !== undefined) updates.status = v.choice(req.body.status, ["active", "inactive"], "Status");
+    if (req.body.admissionYear !== undefined) {
+        const year = Number(req.body.admissionYear);
+        if (!Number.isInteger(year) || year < 1900 || year > 2100) v.fail(400, "Admission year must be a valid year.");
+        updates.admission_year = year;
+    }
+    if (req.body.password !== undefined && req.body.password !== "") {
+        updates.password = await hashPassword(v.password(req.body.password));
+    }
 
-                return res.status(401).json({
-                    success: false,
-                    message:
-                        "Invalid administrator username or password."
-                });
+    await dynamicUpdate("students", "student_id", studentId, {
+        first_name: "firstName", last_name: "lastName", class_name: "className",
+        gender: "gender", date_of_birth: "dateOfBirth", house: "house",
+        academic_session: "academicSession", status: "status",
+        admission_year: "admissionYear", password: "password"
+    }, updates);
 
-            }
+    v.ok(res, {}, "Student updated successfully.");
+}));
 
+app.patch("/api/admin/students/:studentId/status", v.asyncHandler(async (req, res) => {
+    const studentId = v.identifier(req.params.studentId, "Student ID");
+    const status = v.choice(req.body.status, ["active", "inactive"], "Status");
+    const result = await db.run(
+        "UPDATE students SET status = ?, token_version = token_version + 1 WHERE student_id = ?",
+        [status, studentId]
+    );
+    if (!result.changes) v.fail(404, "Student not found.");
+    v.ok(res, { status }, `Student account ${status} successfully.`);
+}));
 
-            const passwordCorrect =
-                await bcrypt.compare(
-                    password,
-                    admin.password
-                );
+app.post("/api/admissions", v.asyncHandler(async (req, res) => {
+    const values = [
+        `AD-${Date.now()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`,
+        v.requiredText(req.body.childFirstName, "Child first name", 80),
+        v.requiredText(req.body.childLastName, "Child last name", 80),
+        v.optionalText(req.body.gender, 20),
+        v.dateString(req.body.dateOfBirth, "Date of birth"),
+        v.optionalText(req.body.classApplied, 80),
+        v.optionalText(req.body.academicSession, 30),
+        v.optionalText(req.body.admissionYear, 10),
+        v.requiredText(req.body.parentFirstName, "Parent first name", 80),
+        v.requiredText(req.body.parentLastName, "Parent last name", 80),
+        v.requiredText(req.body.parentPhone, "Parent phone", 40),
+        v.email(req.body.parentEmail, "Parent email"),
+        v.optionalText(req.body.address, 300),
+        v.optionalText(req.body.city, 80),
+        v.optionalText(req.body.state, 80),
+        v.optionalText(req.body.previousSchool, 150)
+    ];
 
+    await db.run(`
+        INSERT INTO admissions
+            (application_id, child_first_name, child_last_name, gender, date_of_birth,
+             class_applied, academic_session, admission_year, parent_first_name,
+             parent_last_name, parent_phone, parent_email, address, city, state,
+             previous_school, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
+    `, values);
 
-            if (!passwordCorrect) {
+    v.ok(res, {
+        application: { id: null, applicationId: values[0] }
+    }, "Admission application submitted successfully.", 201);
+}));
 
-                return res.status(401).json({
-                    success: false,
-                    message:
-                        "Invalid administrator username or password."
-                });
+app.get("/api/admin/admissions", v.asyncHandler(async (req, res) => {
+    const rows = await db.all("SELECT * FROM admissions ORDER BY id DESC");
+    v.ok(res, { admissions: rows.map(formatAdmission) }, "Admission applications loaded.");
+}));
 
-            }
+app.get("/api/admin/admissions/:id", v.asyncHandler(async (req, res) => {
+    const id = v.positiveId(req.params.id, "Application");
+    const row = await db.get("SELECT * FROM admissions WHERE id = ?", [id]);
+    if (!row) v.fail(404, "Admission application not found.");
+    v.ok(res, { admission: formatAdmission(row) }, "Admission application loaded.");
+}));
 
+app.put("/api/admin/admissions/:id", v.asyncHandler(async (req, res) => {
+    const id = v.positiveId(req.params.id, "Application");
+    const existing = await db.get("SELECT id FROM admissions WHERE id = ?", [id]);
+    if (!existing) v.fail(404, "Admission application not found.");
 
-            const token = jwt.sign(
+    const updates = {};
+    if (req.body.status !== undefined) updates.status = v.choice(req.body.status, ["pending", "reviewing", "accepted", "rejected"], "Status");
+    for (const field of [
+        "childFirstName", "childLastName", "gender", "dateOfBirth", "classApplied",
+        "academicSession", "admissionYear", "parentFirstName", "parentLastName",
+        "parentPhone", "address", "city", "state", "previousSchool"
+    ]) {
+        if (req.body[field] !== undefined) updates[field] = v.optionalText(req.body[field], 300);
+    }
+    if (req.body.parentEmail !== undefined) updates.parentEmail = v.email(req.body.parentEmail, "Parent email");
 
-                {
-                    adminId: admin.id,
-                    username: admin.username,
-                    role: admin.role || "admin"
-                },
+    await dynamicUpdate("admissions", "id", id, {
+        status: "status", child_first_name: "childFirstName", child_last_name: "childLastName",
+        gender: "gender", date_of_birth: "dateOfBirth", class_applied: "classApplied",
+        academic_session: "academicSession", admission_year: "admissionYear",
+        parent_first_name: "parentFirstName", parent_last_name: "parentLastName",
+        parent_phone: "parentPhone", parent_email: "parentEmail", address: "address",
+        city: "city", state: "state", previous_school: "previousSchool"
+    }, updates);
 
-                JWT_SECRET,
+    v.ok(res, {}, "Admission application updated successfully.");
+}));
 
-                {
-                    expiresIn: "4h"
-                }
+async function updateAdmissionStatus(req, res, forcedStatus) {
+    const id = v.positiveId(req.params.id, "Application");
+    const status = forcedStatus || v.choice(req.body.status, ["pending", "reviewing", "accepted", "rejected"], "Status");
 
-            );
+    const existing = await db.get("SELECT id FROM admissions WHERE id = ?", [id]);
+    if (!existing) v.fail(404, "Admission application not found.");
 
+    await db.run("UPDATE admissions SET status = ? WHERE id = ?", [status, id]);
+    const updated = await db.get("SELECT * FROM admissions WHERE id = ?", [id]);
 
-            return res.json({
-                success: true,
-                message: "Administrator login successful.",
-                token,
-                admin: {
-                    id: admin.id,
-                    username: admin.username,
-                    fullName: admin.fullname
-                }
-            });
+    let notification = { notifying: false };
+    if (status === "accepted" || status === "rejected") {
+        notification = await sendAdmissionStatusNotification(db, updated, status);
+    }
 
-        }
+    v.ok(res, { admission: formatAdmission(updated), notification }, "Admission status updated.");
+}
+
+app.put("/api/admin/admissions/:id/status", v.asyncHandler((req, res) => updateAdmissionStatus(req, res)));
+app.post("/api/admin/admissions/:id/approve", v.asyncHandler((req, res) => updateAdmissionStatus(req, res, "accepted")));
+app.post("/api/admin/admissions/:id/reject", v.asyncHandler((req, res) => updateAdmissionStatus(req, res, "rejected")));
+
+const resultSelect = `
+    SELECT r.*, s.first_name || ' ' || s.last_name AS student_name, s.class_name
+    FROM results r
+    JOIN students s ON s.student_id = r.student_id
+`;
+
+app.post("/api/admin/results", v.asyncHandler(async (req, res) => {
+    const studentId = v.identifier(req.body.studentId, "Student ID");
+    const subject = v.requiredText(req.body.subject, "Subject", 80);
+    const ca = v.mark(req.body.ca, "CA score", 40);
+    const exam = v.mark(req.body.exam, "Exam score", 60);
+    const termName = v.term(req.body.term);
+    const session = v.academicSession(req.body.academicSession);
+    const published = v.booleanValue(req.body.published, false) ? 1 : 0;
+    const total = ca + exam;
+
+    let grade = "F";
+    let remark = "Poor";
+    if (total >= 80) { grade = "A"; remark = "Excellent"; }
+    else if (total >= 70) { grade = "B"; remark = "Very Good"; }
+    else if (total >= 60) { grade = "C"; remark = "Good"; }
+    else if (total >= 50) { grade = "D"; remark = "Fair"; }
+    else if (total >= 40) { grade = "E"; remark = "Needs Improvement"; }
+
+    const student = await db.get("SELECT student_id FROM students WHERE student_id = ?", [studentId]);
+    if (!student) v.fail(404, "Student was not found.");
+
+    await db.run(`
+        INSERT INTO results
+            (student_id, subject, ca, exam, total, grade, remark, term, academic_session, published)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(student_id, subject, term, academic_session) DO UPDATE SET
+            ca = excluded.ca,
+            exam = excluded.exam,
+            total = excluded.total,
+            grade = excluded.grade,
+            remark = excluded.remark,
+            published = results.published
+    `, [studentId, subject, ca, exam, total, grade, remark, termName, session, published]);
+
+    const saved = await db.get(
+        `${resultSelect} WHERE r.student_id = ? AND r.subject = ? AND r.term = ? AND r.academic_session = ?`,
+        [studentId, subject, termName, session]
     );
 
+    v.ok(res, { result: formatResult(saved) }, "Result saved successfully.");
+}));
+
+app.get("/api/admin/results", v.asyncHandler(async (req, res) => {
+    const clauses = [];
+    const params = [];
+
+    if (req.query.studentId) { clauses.push("r.student_id = ?"); params.push(v.identifier(req.query.studentId, "Student ID")); }
+    if (req.query.class) { clauses.push("s.class_name = ?"); params.push(v.requiredText(req.query.class, "Class", 80)); }
+    if (req.query.term) { clauses.push("r.term = ?"); params.push(v.term(req.query.term)); }
+    if (req.query.academicSession) { clauses.push("r.academic_session = ?"); params.push(v.academicSession(req.query.academicSession)); }
+    if (req.query.published !== undefined) { clauses.push("r.published = ?"); params.push(v.booleanValue(req.query.published) ? 1 : 0); }
+
+    const where = clauses.length ? ` WHERE ${clauses.join(" AND ")}` : "";
+    const rows = await db.all(`${resultSelect}${where} ORDER BY r.academic_session DESC, r.term, s.last_name, r.subject`, params);
+    v.ok(res, { results: rows.map(formatResult) }, "Results loaded.");
+}));
+
+app.get("/api/admin/results/:id", v.asyncHandler(async (req, res) => {
+    const row = await db.get(`${resultSelect} WHERE r.id = ?`, [v.positiveId(req.params.id, "Result")]);
+    if (!row) v.fail(404, "Result not found.");
+    v.ok(res, { result: formatResult(row) }, "Result loaded.");
+}));
+
+app.patch("/api/admin/results/:id/publish", v.asyncHandler(async (req, res) => {
+    const id = v.positiveId(req.params.id, "Result");
+    const published = v.booleanValue(req.body.published, true) ? 1 : 0;
+    const result = await db.run("UPDATE results SET published = ? WHERE id = ?", [published, id]);
+    if (!result.changes) v.fail(404, "Result not found.");
+    v.ok(res, { id, published: Boolean(published) }, published ? "Result published." : "Result unpublished.");
+}));
+
+app.post("/api/admin/results/publish-all", v.asyncHandler(async (req, res) => {
+    const studentId = v.identifier(req.body.studentId, "Student ID");
+    const termName = v.term(req.body.term);
+    const session = v.academicSession(req.body.academicSession);
+    const published = v.booleanValue(req.body.published, true) ? 1 : 0;
+    const result = await db.run(
+        "UPDATE results SET published = ? WHERE student_id = ? AND term = ? AND academic_session = ?",
+        [published, studentId, termName, session]
+    );
+    v.ok(res, { updated: result.changes }, published ? "Results published." : "Results unpublished.");
+}));
+
+app.post("/api/admin/attendance", v.asyncHandler(async (req, res) => {
+    const studentId = v.identifier(req.body.studentId, "Student ID");
+    const attendanceDate = v.dateString(req.body.date, "Attendance date", true);
+    const status = v.choice(req.body.status || "present", ["present", "absent", "late", "excused"], "Attendance status");
+    const className = v.optionalText(req.body.className, 80);
+    const session = req.body.academicSession ? v.academicSession(req.body.academicSession) : null;
+    const termName = req.body.term ? v.term(req.body.term) : null;
+    const markedBy = req.body.markedBy ? v.requiredText(req.body.markedBy, "Marked by", 100) : `admin:${req.admin.key}`;
+
+    const student = await db.get("SELECT student_id, class_name FROM students WHERE student_id = ?", [studentId]);
+    if (!student) v.fail(404, "Student not found.");
+
+    await db.run(`
+        INSERT INTO attendance_records
+            (student_id, class_name, attendance_date, status, marked_by)
+        VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(student_id, attendance_date) DO UPDATE SET
+            class_name = excluded.class_name,
+            status = excluded.status,
+            marked_by = excluded.marked_by
+    `, [studentId, className || student.class_name, attendanceDate, status, markedBy]);
+
+    if (session && termName) {
+        await db.run(`
+            INSERT INTO attendance (student_id, academic_session, term, present_days, absent_days, total_school_days)
+            VALUES (?, ?, ?, ?, ?, 1)
+        `, [studentId, session, termName, status === "present" ? 1 : 0, status === "absent" ? 1 : 0]);
+    }
+
+    v.ok(res, { studentId, date: attendanceDate, status }, "Attendance recorded successfully.");
+}));
+
+app.get("/api/admin/attendance/summary", v.asyncHandler(async (req, res) => {
+    const clauses = [];
+    const params = [];
+    if (req.query.class) { clauses.push("s.class_name = ?"); params.push(v.requiredText(req.query.class, "Class", 80)); }
+    if (req.query.term) { clauses.push("a.term = ?"); params.push(v.term(req.query.term)); }
+    if (req.query.academicSession) { clauses.push("a.academic_session = ?"); params.push(v.academicSession(req.query.academicSession)); }
+    const where = clauses.length ? ` WHERE ${clauses.join(" AND ")}` : "";
+
+    const rows = await db.all(`
+        SELECT s.student_id, s.first_name, s.last_name, s.class_name,
+               SUM(a.present_days) AS presentDays,
+               SUM(a.absent_days) AS absentDays,
+               SUM(a.total_school_days) AS totalSchoolDays
+        FROM attendance a
+        JOIN students s ON s.student_id = a.student_id
+        ${where}
+        GROUP BY s.student_id
+        ORDER BY s.last_name, s.first_name
+    `, params);
+
+    v.ok(res, { summary: rows }, "Attendance summary loaded.");
+}));
+
+app.get("/api/admin/attendance", v.asyncHandler(async (req, res) => {
+    const clauses = [];
+    const params = [];
+    if (req.query.studentId) { clauses.push("r.student_id = ?"); params.push(v.identifier(req.query.studentId, "Student ID")); }
+    if (req.query.class) { clauses.push("r.class_name = ?"); params.push(v.requiredText(req.query.class, "Class", 80)); }
+    if (req.query.date) { clauses.push("r.attendance_date = ?"); params.push(v.dateString(req.query.date, "Attendance date", true)); }
+    const where = clauses.length ? ` WHERE ${clauses.join(" AND ")}` : "";
+
+    const rows = await db.all(`
+        SELECT r.*, s.first_name || ' ' || s.last_name AS student_name
+        FROM attendance_records r
+        JOIN students s ON s.student_id = r.student_id
+        ${where}
+        ORDER BY r.attendance_date DESC, s.last_name
+        LIMIT 500
+    `, params);
+
+    v.ok(res, { attendance: rows }, "Attendance records loaded.");
+}));
+
+app.post("/api/admin/announcements", v.asyncHandler(async (req, res) => {
+    const result = await db.run(`
+        INSERT INTO announcements (title, content, announcement_date, published, archived, author)
+        VALUES (?, ?, ?, ?, 0, ?)
+    `, [
+        v.requiredText(req.body.title, "Title", 180),
+        v.requiredText(req.body.content, "Content", 5000),
+        v.dateString(req.body.announcementDate, "Announcement date") || new Date().toISOString().slice(0, 10),
+        v.booleanValue(req.body.published, true) ? 1 : 0,
+        `admin:${req.admin.key}`
+    ]);
+    v.ok(res, { id: result.lastID }, "Announcement created successfully.", 201);
+}));
+
+app.get("/api/admin/announcements", v.asyncHandler(async (req, res) => {
+    const rows = await db.all("SELECT * FROM announcements ORDER BY announcement_date DESC, id DESC");
+    v.ok(res, { announcements: rows }, "Announcements loaded.");
+}));
+
+app.put("/api/admin/announcements/:id", v.asyncHandler(async (req, res) => {
+    const id = v.positiveId(req.params.id, "Announcement");
+    const updates = {};
+    if (req.body.title !== undefined) updates.title = v.requiredText(req.body.title, "Title", 180);
+    if (req.body.content !== undefined) updates.content = v.requiredText(req.body.content, "Content", 5000);
+    if (req.body.announcementDate !== undefined) updates.announcement_date = v.dateString(req.body.announcementDate, "Announcement date", true);
+    if (req.body.published !== undefined) updates.published = v.booleanValue(req.body.published) ? 1 : 0;
+    if (req.body.archived !== undefined) updates.archived = v.booleanValue(req.body.archived) ? 1 : 0;
+
+    const result = await dynamicUpdate("announcements", "id", id, {
+        title: "title", content: "content", announcement_date: "announcementDate",
+        published: "published", archived: "archived"
+    }, updates);
+    await db.run("UPDATE announcements SET updated_at = CURRENT_TIMESTAMP WHERE id = ?", [id]);
+    if (!result.changes) v.fail(404, "Announcement not found.");
+    v.ok(res, {}, "Announcement updated successfully.");
+}));
+
+app.patch("/api/admin/announcements/:id/archive", v.asyncHandler(async (req, res) => {
+    const id = v.positiveId(req.params.id, "Announcement");
+    const archived = v.booleanValue(req.body.archived, true) ? 1 : 0;
+    const result = await db.run("UPDATE announcements SET archived = ? WHERE id = ?", [archived, id]);
+    if (!result.changes) v.fail(404, "Announcement not found.");
+    v.ok(res, { archived: Boolean(archived) }, archived ? "Announcement archived." : "Announcement restored.");
+}));
+
+app.delete("/api/admin/announcements/:id", v.asyncHandler(async (req, res) => {
+    const id = v.positiveId(req.params.id, "Announcement");
+    const result = await db.run("DELETE FROM announcements WHERE id = ?", [id]);
+    if (!result.changes) v.fail(404, "Announcement not found.");
+    v.ok(res, {}, "Announcement deleted.");
+}));
+
+app.get("/api/admin/stats", v.asyncHandler(async (req, res) => {
+    const stats = await db.get(`
+        SELECT
+            (SELECT COUNT(*) FROM students) AS totalStudents,
+            (SELECT COUNT(DISTINCT class_name) FROM students WHERE class_name IS NOT NULL AND TRIM(class_name) != '') AS totalClasses,
+            (SELECT COUNT(*) FROM teachers) AS teachers,
+            (SELECT COUNT(*) FROM results WHERE published = 0) AS pendingResults,
+            (SELECT COUNT(*) FROM admissions WHERE status IN ('pending', 'reviewing')) AS pendingAdmissions,
+            (SELECT COUNT(*) FROM announcements WHERE published = 1 AND archived = 0) AS publishedAnnouncements
+    `);
+
+    v.ok(res, {
+        stats: {
+            totalStudents: stats.totalStudents,
+            totalClasses: stats.totalClasses,
+            teachers: stats.teachers,
+            pendingTasks: stats.pendingResults + stats.pendingAdmissions,
+            pendingResults: stats.pendingResults,
+            pendingAdmissions: stats.pendingAdmissions,
+            publishedAnnouncements: stats.publishedAnnouncements
+        }
+    }, "Dashboard statistics loaded.");
+}));
+
+app.get("/api/announcements", v.asyncHandler(async (req, res) => {
+    const rows = await db.all(`
+        SELECT id, title, content, announcement_date, created_at
+        FROM announcements
+        WHERE published = 1 AND archived = 0
+        ORDER BY announcement_date DESC, id DESC
+        LIMIT 20
+    `);
+    v.ok(res, { announcements: rows }, "Published announcements loaded.");
+}));
+
+app.get("/api/teacher/profile", requireRole("teacher"), v.asyncHandler(async (req, res) => {
+    const row = await db.get("SELECT * FROM teachers WHERE teacher_id = ?", [req.teacher.key]);
+    if (!row) v.fail(404, "Teacher account not found.");
+    v.ok(res, { teacher: formatTeacher(row) }, "Teacher profile loaded.");
+}));
+
+app.post("/api/teacher/change-password", requireRole("teacher"), v.asyncHandler(async (req, res) => {
+    const token = await changePassword(identities.teacher, req.teacher.key, req.body.currentPassword, req.body.newPassword);
+    v.ok(res, { token }, "Teacher password changed successfully. Older sessions are no longer valid.");
+}));
+
+app.get("/api/teacher/results", requireRole("teacher"), v.asyncHandler(async (req, res) => {
+    const teacher = await db.get("SELECT class_name FROM teachers WHERE teacher_id = ?", [req.teacher.key]);
+    const className = req.query.class ? v.requiredText(req.query.class, "Class", 80) : (teacher ? teacher.class_name : null);
+    if (!className) v.fail(400, "No class is assigned to this teacher. Specify a class.");
+
+    const params = [className];
+    let where = "WHERE s.class_name = ?";
+    if (req.query.term) { where += " AND r.term = ?"; params.push(v.term(req.query.term)); }
+    if (req.query.academicSession) { where += " AND r.academic_session = ?"; params.push(v.academicSession(req.query.academicSession)); }
+
+    const rows = await db.all(`${resultSelect} ${where} ORDER BY s.last_name, r.subject`, params);
+    v.ok(res, { results: rows.map(formatResult) }, "Class results loaded.");
+}));
+
+app.get("/api/teacher/attendance", requireRole("teacher"), v.asyncHandler(async (req, res) => {
+    const teacher = await db.get("SELECT class_name FROM teachers WHERE teacher_id = ?", [req.teacher.key]);
+    const className = req.query.class ? v.requiredText(req.query.class, "Class", 80) : (teacher ? teacher.class_name : null);
+    if (!className) v.fail(400, "No class is assigned to this teacher. Specify a class.");
+
+    const rows = await db.all(`
+        SELECT r.*, s.first_name || ' ' || s.last_name AS student_name
+        FROM attendance_records r
+        JOIN students s ON s.student_id = r.student_id
+        WHERE r.class_name = ?
+        ORDER BY r.attendance_date DESC
+        LIMIT 500
+    `, [className]);
+    v.ok(res, { attendance: rows }, "Class attendance loaded.");
+}));
+
+app.get("/api/student/profile", requireRole("student"), v.asyncHandler(async (req, res) => {
+    const row = await db.get("SELECT * FROM students WHERE student_id = ?", [req.student.key]);
+    if (!row) v.fail(404, "Student account not found.");
+    v.ok(res, { student: formatStudent(row) }, "Student profile loaded.");
+}));
+
+app.post("/api/student/change-password", requireRole("student"), v.asyncHandler(async (req, res) => {
+    const token = await changePassword(identities.student, req.student.key, req.body.currentPassword, req.body.newPassword);
+    v.ok(res, { token }, "Password changed successfully. Older sessions are no longer valid.");
+}));
+
+app.get("/api/student/results", requireRole("student"), v.asyncHandler(async (req, res) => {
+    const params = [req.student.key];
+    let where = "WHERE r.student_id = ? AND r.published = 1";
+    if (req.query.term) { where += " AND r.term = ?"; params.push(v.term(req.query.term)); }
+    if (req.query.academicSession) { where += " AND r.academic_session = ?"; params.push(v.academicSession(req.query.academicSession)); }
+
+    const rows = await db.all(`${resultSelect} ${where} ORDER BY r.academic_session DESC, r.term, r.subject`, params);
+    v.ok(res, { results: rows.map(formatResult) }, "Results loaded.");
+}));
+
+app.get("/api/student/results/history", requireRole("student"), v.asyncHandler(async (req, res) => {
+    const rows = await db.all(`
+        ${resultSelect}
+        WHERE r.student_id = ? AND r.published = 1
+        ORDER BY r.academic_session DESC, r.term DESC, r.subject
+    `, [req.student.key]);
+
+    const currentSession = req.query.academicSession ? v.academicSession(req.query.academicSession) : null;
+    const currentTerm = req.query.term ? v.term(req.query.term) : null;
+    const results = rows.map(formatResult).map((result) => ({
+        ...result,
+        isCurrent: (!currentSession || result.academicSession === currentSession) &&
+            (!currentTerm || result.term === currentTerm)
+    }));
+
+    v.ok(res, { results }, "Result history loaded.");
+}));
+
+app.get("/api/student/attendance", requireRole("student"), v.asyncHandler(async (req, res) => {
+    const records = await db.all(`
+        SELECT attendance_date, status, class_name, marked_by
+        FROM attendance_records
+        WHERE student_id = ?
+        ORDER BY attendance_date DESC
+        LIMIT 200
+    `, [req.student.key]);
+
+    const legacy = await db.all(`
+        SELECT academic_session, term, present_days, absent_days, total_school_days
+        FROM attendance
+        WHERE student_id = ?
+        ORDER BY id DESC
+    `, [req.student.key]);
+
+    const counts = records.reduce((totals, row) => {
+        if (row.status === "present" || row.status === "late") totals.present += 1;
+        if (row.status === "absent") totals.absent += 1;
+        totals.total += 1;
+        return totals;
+    }, { present: 0, absent: 0, total: 0 });
+
+    const legacyTotals = legacy.reduce((totals, row) => ({
+        present: totals.present + Number(row.present_days || 0),
+        absent: totals.absent + Number(row.absent_days || 0),
+        total: totals.total + Number(row.total_school_days || 0)
+    }), { present: 0, absent: 0, total: 0 });
+
+    const present = counts.present + legacyTotals.present;
+    const absent = counts.absent + legacyTotals.absent;
+    const totalDays = counts.total + legacyTotals.total;
+
+    v.ok(res, {
+        records,
+        terms: legacy,
+        summary: {
+            present,
+            absent,
+            totalDays,
+            percentage: totalDays ? Math.round((present / totalDays) * 100) : null
+        }
+    }, "Attendance loaded.");
+}));
+
+app.use("/api", (req, res) => {
+    res.status(404).json({ success: false, message: "API endpoint not found." });
 });
 
-
-app.listen(
-    PORT,
-    () => {
-
-        console.log(
-            `School server running at http://localhost:${PORT}`
-        );
-
+app.use((error, req, res, next) => {
+    if (res.headersSent) {
+        next(error);
+        return;
     }
-);   
+
+    if (error instanceof v.ApiError) {
+        res.status(error.status).json({ success: false, message: error.message });
+        return;
+    }
+
+    if (error.type === "entity.parse.failed") {
+        res.status(400).json({ success: false, message: "Request body contains invalid JSON." });
+        return;
+    }
+
+    if (error.code === "SQLITE_CONSTRAINT_FOREIGNKEY") {
+        res.status(400).json({ success: false, message: "Related record does not exist." });
+        return;
+    }
+
+    if (isDuplicate(error)) {
+        res.status(409).json({ success: false, message: "A record with these details already exists." });
+        return;
+    }
+
+    console.error("Unhandled request error:", error.message);
+    res.status(500).json({ success: false, message: "An unexpected server error occurred." });
+});
+
+process.on("unhandledRejection", (reason) => {
+    console.error("Unhandled promise rejection:", reason && reason.message ? reason.message : "unknown reason");
+});
+
+process.on("uncaughtException", (error) => {
+    console.error("Uncaught exception:", error.message);
+    process.exit(1);
+});
+
+async function start() {
+    await db.initDatabase();
+
+    const server = app.listen(config.port, () => {
+        console.log(`School server running at http://localhost:${config.port}`);
+    });
+
+    function shutdown() {
+        server.close(async () => {
+            await db.closeDatabase();
+            process.exit(0);
+        });
+    }
+
+    process.on("SIGINT", shutdown);
+    process.on("SIGTERM", shutdown);
+}
+
+start().catch((error) => {
+    console.error("Server startup failed:", error.message);
+    process.exit(1);
+});
+
+module.exports = app;

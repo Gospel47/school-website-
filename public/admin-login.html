@@ -1,0 +1,146 @@
+    <!DOCTYPE html>
+    <html lang="en">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Administrator Login | Peniel International School"</title>
+            <link rel="stylesheet" href="css/style.css">
+    <style>
+    :root{--navy:#102f55;--blue:#1759a5;--muted:#5d7898;--field:#e8f0fd;--line:#dce7f5}*{box-sizing:border-box}body.auth-page{margin:0;min-height:100vh;background:#f7f9fc;color:var(--navy);font-family:Arial,Helvetica,sans-serif}.auth-layout{min-height:100vh;max-width:1600px;margin:auto;display:grid;grid-template-columns:1.02fr .98fr;align-items:center;gap:6%;padding:0 7.2%}.auth-intro{padding:48px 0}.portal-label{font-size:19px;letter-spacing:3px;font-weight:800;color:var(--blue);margin:0 0 30px}.auth-intro h1{font-size:clamp(48px,5.2vw,80px);line-height:1.13;letter-spacing:-2px;margin:0 0 28px;font-weight:800}.intro-copy{font-size:22px;line-height:1.65;color:var(--muted);max-width:620px;margin:0 0 54px}.benefits{display:grid;gap:28px}.benefit{display:flex;gap:20px;align-items:flex-start}.check-icon{flex:0 0 54px;height:54px;border-radius:17px;background:#e8f2ff;color:#1262bc;display:grid;place-items:center;font-size:30px}.benefit h2{font-size:25px;margin:0 0 5px}.benefit p{font-size:17px;line-height:1.5;color:var(--muted);margin:0;max-width:440px}.auth-card{width:100%;max-width:570px;justify-self:end;background:white;border:1px solid #e4eaf2;border-radius:36px;padding:44px 60px 56px;box-shadow:0 24px 60px rgba(23,54,91,.12)}.avatar{width:80px;height:80px;border-radius:50%;background:#e8f2ff;color:#4c2b81;display:grid;place-items:center;margin:-4px auto 28px}.avatar svg{width:38px;height:38px}.auth-heading{text-align:center;margin-bottom:62px}.auth-heading h2{font-size:32px;margin:0 0 16px;font-weight:800}.auth-heading p{font-size:17px;color:var(--muted);margin:0}.auth-form{display:grid;gap:30px}.field label{display:block;font-weight:700;font-size:15px;margin:0 0 12px}.field input{width:100%;height:67px;border:1px solid #dce6f5;border-radius:18px;background:var(--field);padding:0 21px;color:#102f55;font-size:16px;outline:none}.field input:focus{border-color:#2c70c5;box-shadow:0 0 0 3px #dcecff}.password-wrap{position:relative}.password-wrap input{padding-right:78px}.show-password{position:absolute;right:18px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--blue);font-weight:700;cursor:pointer}.form-options{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted);font-size:14px;margin-top:0}.remember{display:flex;align-items:center;gap:9px}.remember input{width:17px;height:17px;accent-color:var(--blue)}.text-link{color:var(--blue);font-weight:700;text-decoration:none}.sign-in{height:70px;border:0;border-radius:40px;background:var(--blue);color:white;font-weight:800;font-size:17px;cursor:pointer;box-shadow:0 6px 12px #123a6418}.sign-in:hover{background:#104a8e}.auth-error{min-height:0;color:#b42318;font-size:14px;margin-top:-18px}.auth-footer{border-top:1px solid var(--line);margin-top:88px;padding-top:30px;text-align:center;color:var(--muted);font-size:14px;line-height:1.8}.auth-footer p{margin:0 0 8px}.auth-footer a{color:var(--blue);font-weight:700;text-decoration:none}.switch-login{display:block;text-align:center;margin-top:20px;color:var(--blue);text-decoration:none;font-weight:700;font-size:14px}@media(max-width:1000px){.auth-layout{gap:4%;padding:36px 4%}.auth-card{padding:38px 32px}.intro-copy{font-size:18px}.benefit h2{font-size:21px}.benefit p{font-size:15px}}@media(max-width:760px){.auth-layout{grid-template-columns:1fr;padding:28px 18px;gap:20px}.auth-intro{padding:16px 4px 8px}.portal-label{font-size:13px;letter-spacing:2px;margin-bottom:16px}.auth-intro h1{font-size:43px;letter-spacing:-1px;margin-bottom:12px}.intro-copy{font-size:16px;line-height:1.5;margin-bottom:22px}.benefits{display:none}.auth-card{justify-self:center;max-width:520px;border-radius:25px;padding:30px 24px}.avatar{width:60px;height:60px;margin-bottom:18px}.auth-heading{margin-bottom:32px}.auth-heading h2{font-size:27px}.auth-heading p{font-size:15px}.auth-form{gap:22px}.field input{height:58px}.sign-in{height:60px}.auth-footer{margin-top:38px;padding-top:22px}}
+    </style>
+    </head>
+    <body class="auth-page">
+        <main class="auth-layout">
+            <section class="auth-intro">
+                <div class="school-logo">
+                    <img
+                        class="logo-mark"
+                        src="assets/Peniel%20International%20School%20Emblem.png"
+                        alt="Peniel International School logo"
+                    >
+                    <span class="logo-text">
+                        <strong>Peniel International School</strong>
+                        <small>Creche • Nursery • Primary</small>
+                    </span>
+                </div>
+                <p class="portal-label">SCHOOL ADMIN PORTAL</p>
+                <h1>Welcome<br>back,<br>Administrator.</h1>
+                <p class="intro-copy">Sign in to manage school operations, student records, academic results and staff accounts from one place.</p>
+                <div class="benefits">
+                    <article class="benefit">
+                        <span class="check-icon">✓</span>
+                        <div>
+                            <h2>Manage School Records</h2>
+                            <p>Maintain student information, classes and academic data.</p>
+                        </div>
+                    </article>
+                    <article class="benefit">
+                        <span class="check-icon">✓</span>
+                        <div>
+                            <h2>Manage Staff Accounts</h2>
+                            <p>Create teacher accounts and manage staff access.</p>
+                        </div>
+                    </article>
+                    <article class="benefit">
+                        <span class="check-icon">✓</span>
+                        <div>
+                            <h2>School Updates</h2>
+                            <p>Publish announcements and keep school information organized.</p>
+                        </div>
+                    </article>
+                </div>
+            </section>
+            <section class="auth-card">
+                <div class="avatar" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.2 0-7.5 2.2-7.5 5v2h15v-2c0-2.8-3.3-5-7.5-5Z"/>
+                    </svg>
+                </div>
+                <header class="auth-heading">
+                    <h2>Administrator Login</h2>
+                    <p>Enter your administrator credentials below.</p>
+                </header>
+                <form id="admin-login-form" class="auth-form">
+                    <div class="field">
+                        <label for="admin-username">Username</label>
+                        <input id="admin-username" type="text" placeholder="Enter your username" autocomplete="username" required>
+                    </div>
+                    <div class="field">
+                        <label for="admin-password">Password</label>
+                        <div class="password-wrap">
+                            <input id="admin-password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+                            <button class="show-password" type="button" data-password="admin-password">Show</button>
+                        </div>
+                    </div>
+                    <div class="form-options">
+                        <label class="remember">
+                            <input type="checkbox" id="remember-admin"> Remember me
+                        </label>
+                        <div style="display:flex; justify-content:space-between; width:100%; align-items:center; gap:12px; flex-wrap:wrap;">
+                            <a class="text-link" href="mailto:schooladmin@example.com?subject=Admin%20login%20assistance">Forgot password?</a>
+                            <a class="text-link" href="admin-register.html">Create Admin Account</a>
+                        </div>
+                    </div>
+                    <div id="admin-login-message" class="auth-error" aria-live="polite"></div>
+                    <button class="sign-in" type="submit">Sign In</button>
+                </form>
+                <footer class="auth-footer">
+                    <p>Need help accessing your account?</p>
+                    <p>Please contact the school administration.</p>
+                    <a href="teacher-login.html">Go to Teacher Login →</a>
+                </footer>
+            </section>
+        </main>
+
+        <script>
+            const existingAdminToken = localStorage.getItem("adminToken");
+            if (existingAdminToken) window.location.replace("admin-dashboard.html");
+
+            document.querySelectorAll("[data-password]").forEach(button => {
+                button.addEventListener("click", () => {
+                    const input = document.getElementById(button.dataset.password);
+                    const reveal = input.type === "password";
+                    input.type = reveal ? "text" : "password";
+                    button.textContent = reveal ? "Hide" : "Show";
+                });
+            });
+
+            document.getElementById("admin-login-form").addEventListener("submit", async event => {
+                event.preventDefault();
+                const message = document.getElementById("admin-login-message");
+                const submit = event.currentTarget.querySelector("button[type=submit]");
+                message.textContent = "Signing in...";
+                submit.disabled = true;
+
+                try {
+                    const response = await fetch("/api/auth/admin-login", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            username: document.getElementById("admin-username").value.trim(),
+                            password: document.getElementById("admin-password").value
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (!response.ok || !data.success) {
+                        throw new Error(data.message || "Login failed. Check your credentials.");
+                    }
+
+                    localStorage.setItem("adminToken", data.token);
+                    localStorage.setItem("adminUser", JSON.stringify(data.admin));
+                    window.location.replace("admin-dashboard.html");
+                } catch (error) {
+                    message.textContent = error.message;
+                } finally {
+                    submit.disabled = false;
+                }
+            });
+        </script>
+
+    </body>
+
+</html>

@@ -43,16 +43,20 @@
                         <input id="admin-username" type="text" placeholder="Enter username" autocomplete="username" required>
                     </div>
                     <div class="field">
+                        <label for="admin-setup-code">Administrator Setup Code</label>
+                        <input id="admin-setup-code" type="password" placeholder="Enter the setup code from .env" autocomplete="off" required>
+                    </div>
+                    <div class="field">
                         <label for="admin-password">Password</label>
                         <div class="password-wrap">
-                            <input id="admin-password" type="password" placeholder="Enter password (min 6)" minlength="6" autocomplete="new-password" required>
+                            <input id="admin-password" type="password" placeholder="Enter password (min 8)" minlength="8" autocomplete="new-password" required>
                             <button class="show-password" type="button" data-password="admin-password">Show</button>
                         </div>
                     </div>
                     <div class="field">
                         <label for="admin-confirm">Confirm Password</label>
                         <div class="password-wrap">
-                            <input id="admin-confirm" type="password" placeholder="Confirm password" minlength="6" autocomplete="new-password" required>
+                            <input id="admin-confirm" type="password" placeholder="Confirm password" minlength="8" autocomplete="new-password" required>
                             <button class="show-password" type="button" data-password="admin-confirm">Show</button>
                         </div>
                     </div>
@@ -73,20 +77,44 @@
                     button.textContent = reveal ? 'Hide' : 'Show';
                 });
             });
-            document.getElementById('admin-register-form').addEventListener('submit', async (e) => {
+            const form = document.getElementById('admin-register-form');
+            const msg = document.getElementById('admin-register-message');
+            const submit = form.querySelector('button[type=submit]');
+
+            async function readJson(res) {
+                const type = res.headers.get('content-type') || '';
+                if (!type.includes('application/json')) {
+                    throw new Error('The server returned an unexpected response.');
+                }
+                return res.json();
+            }
+
+            (async () => {
+                try {
+                    const res = await fetch('/api/auth/admin-setup-status');
+                    const data = await readJson(res);
+                    if (data.success && !data.setupAvailable) {
+                        msg.textContent = 'Administrator setup is closed. Ask an existing administrator to create your account.';
+                        submit.disabled = true;
+                    }
+                } catch (err) {
+                    msg.textContent = err.message;
+                }
+            })();
+
+            form.addEventListener('submit', async (e) => {
                 e.preventDefault();
-                const msg = document.getElementById('admin-register-message');
-                const submit = e.currentTarget.querySelector('button[type=submit]');
+                const setupCode = document.getElementById('admin-setup-code').value.trim();
                 const fullname = document.getElementById('admin-fullname').value.trim();
                 const username = document.getElementById('admin-username').value.trim();
                 const password = document.getElementById('admin-password').value;
                 const confirm = document.getElementById('admin-confirm').value;
-                if (!fullname || !username || !password || !confirm) {
-                    msg.textContent = 'Please fill in all fields.';
+                if (!setupCode || !fullname || !username || !password || !confirm) {
+                    msg.textContent = 'Please fill in all fields, including the setup code.';
                     return;
                 }
-                if (password.length < 6) {
-                    msg.textContent = 'Password must be at least 6 characters.';
+                if (password.length < 8) {
+                    msg.textContent = 'Password must be at least 8 characters.';
                     return;
                 }
                 if (password !== confirm) {
@@ -99,9 +127,9 @@
                     const res = await fetch('/api/auth/admin-register', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ fullname, username, password })
+                        body: JSON.stringify({ setupCode, fullname, username, password })
                     });
-                    const data = await res.json();
+                    const data = await readJson(res);
                     if (!res.ok || !data.success) {
                         throw new Error(data.message || 'Registration failed.');
                     }
@@ -109,7 +137,6 @@
                     setTimeout(() => { window.location.href = 'admin-login.html'; }, 1200);
                 } catch (err) {
                     msg.textContent = err.message;
-                } finally {
                     submit.disabled = false;
                 }
             });

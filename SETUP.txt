@@ -1,30 +1,31 @@
-SCHOOL AUTHENTICATION UPDATE
+SCHOOL WEBSITE SETUP
 
-Replace/add these files in your project:
+1. Install dependencies:
+   npm install
 
-1. server/server.js
-2. server/database.js
-3. admin-dashboard.html
-4. admin-login.html
-5. teacher-login.html
-6. teacher-dashboard.html
-7. js/admin-auth.js
-8. js/teacher-login.js
-9. js/teacher-dashboard.js
+2. Create environment configuration:
+   npm run setup:env
+   This creates .env with a strong random JWT secret and administrator
+   setup code. The values are never printed. Keep .env private.
 
-Admin development login:
-Username: admin
-Password: Admin123
+3. Start the server:
+   npm start
+   Development mode with automatic restart:
+   npm run dev
 
-Flow:
-Admin Login -> Admin Dashboard -> Teachers -> Add Teacher
-Admin-created teacher -> Teacher Login -> Teacher Dashboard
+4. Administrator bootstrap:
+   - If no administrator exists, open /admin-register.html and enter the
+     ADMIN_SETUP_CODE value from .env together with your own credentials.
+   - Once an administrator exists, public registration is permanently
+     closed. Additional administrators must be created by a signed-in
+     administrator through POST /api/admin/admins.
+   - There are no default administrator credentials.
 
-Important:
-- Keep your existing js/admin.js.
-- Keep your existing css/style.css.
-- The existing student login is not replaced.
-- Restart Node after replacing server files:
-  node server/server.js
-- Use http://localhost:3000/admin-login.html
-- Use http://localhost:3000/teacher-login.html
+5. Important paths:
+   - Public website: http://localhost:3000/
+   - Admin login: http://localhost:3000/admin-login.html
+   - Teacher login: http://localhost:3000/teacher-login.html
+   - Student login: http://localhost:3000/student-login.html
+
+The SQLite database and all backend source files live outside public/ and
+cannot be downloaded over HTTP.

@@ -398,10 +398,10 @@
         }
 
 
-        if (payload.password.length < 6) {
+        if (payload.password.length < 8) {
 
             setMessage(
-                "Teacher password must be at least 6 characters.",
+                "Teacher password must be at least 8 characters.",
                 "error"
             );
 
