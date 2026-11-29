@@ -1,0 +1,14 @@
+.git
+.github
+.env
+.env.*
+node_modules
+server/school.db*
+server/backups
+server/legacy
+school-auth-update.zip
+*.log
+*.md
+src
+Dockerfile
+.dockerignore

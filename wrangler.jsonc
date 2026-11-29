@@ -1,0 +1,54 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "peniel-school",
+  "main": "src/index.mjs",
+  "compatibility_date": "2026-11-26",
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api", "/api/*"]
+  },
+  "containers": [
+    {
+      "class_name": "SchoolApp",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": {
+          "dockerfile": "./Dockerfile"
+        }
+      }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "SCHOOL_APP",
+        "class_name": "SchoolApp"
+      }
+    ]
+  },
+  "exports": {
+    "SchoolApp": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  },
+  "vars": {
+    "NODE_ENV": "production",
+    "PORT": "3000",
+    "DB_PATH": "/app/server/school.db",
+    "JWT_EXPIRY": "8h",
+    "BCRYPT_ROUNDS": "12",
+    "ALLOWED_ORIGINS": "https://peniel-school.REPLACE-ME.workers.dev",
+    "TRUST_PROXY": "1",
+    "LOGIN_LIMIT_WINDOW_MS": "900000",
+    "LOGIN_LIMIT_MAX": "10",
+    "BOOTSTRAP_LIMIT_WINDOW_MS": "3600000",
+    "BOOTSTRAP_LIMIT_MAX": "5",
+    "API_LIMIT_WINDOW_MS": "900000",
+    "API_LIMIT_MAX": "400"
+  }
+}
