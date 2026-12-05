@@ -8,7 +8,11 @@ WORKDIR /app
 
 COPY package.json package-lock.json ./
 
-RUN npm ci --omit=dev && npm cache clean --force
+# Build native modules (sqlite3) from source so the resulting binary matches
+# this image's glibc. The default prebuilt binary is built on a newer Linux
+# (GLIBC 2.38+) and fails to load on Debian bookworm (GLIBC 2.36).
+RUN npm_config_build_from_source=true npm ci --omit=dev \
+    && npm cache clean --force
 
 FROM node:20-bookworm-slim AS runtime
 
