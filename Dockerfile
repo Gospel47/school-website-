@@ -14,20 +14,25 @@ FROM node:20-bookworm-slim AS runtime
 
 ENV NODE_ENV=production \
     PORT=3000 \
-    DB_PATH=/app/server/school.db \
+    DB_PATH=/data/school.db \
     TRUST_PROXY=1
 
 WORKDIR /app
 
-COPY --from=deps /app/node_modules ./node_modules
-COPY package.json package-lock.json ./
-COPY server/ ./server/
-COPY public/ ./public/
-COPY scripts/db-sync.js ./scripts/db-sync.js
+RUN mkdir -p /data && chown node:node /data
+
+COPY --from=deps --chown=node:node /app/node_modules ./node_modules
+COPY --chown=node:node package.json package-lock.json ./
+COPY --chown=node:node server/ ./server/
+COPY --chown=node:node public/ ./public/
+COPY --chown=node:node scripts/db-sync.js ./scripts/db-sync.js
 
 RUN rm -rf server/legacy
 
+USER node
+
+VOLUME ["/data"]
 EXPOSE 3000
 
-CMD ["sh", "-c", "while [ ! -f /app/.ready ]; do sleep 0.2; done; exec node server/server.js"]
+CMD ["node", "server/server.js"]
 

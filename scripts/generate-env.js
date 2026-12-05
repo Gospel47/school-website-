@@ -12,6 +12,7 @@ if (fs.existsSync(envPath)) {
 const contents = [
     "NODE_ENV=development",
     "PORT=3000",
+    "DB_PATH=server/school.db",
     `JWT_SECRET=${crypto.randomBytes(48).toString("hex")}`,
     "JWT_EXPIRY=8h",
     `ADMIN_SETUP_CODE=${crypto.randomBytes(18).toString("base64url")}`,
@@ -22,6 +23,8 @@ const contents = [
     "LOGIN_LIMIT_MAX=10",
     "BOOTSTRAP_LIMIT_WINDOW_MS=3600000",
     "BOOTSTRAP_LIMIT_MAX=5",
+    "API_LIMIT_WINDOW_MS=900000",
+    "API_LIMIT_MAX=400",
     ""
 ].join("\n");
 

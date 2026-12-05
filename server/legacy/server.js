@@ -18,7 +18,7 @@ CONFIGURATION
 
 // Temporary development secret.
 // We will move this into .env before deployment.
-const JWT_SECRET = "school-development-secret-change-this";
+const JWT_SECRET = process.env.JWT_SECRET;
 
 
 

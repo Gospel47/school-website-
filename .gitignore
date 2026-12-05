@@ -2,8 +2,15 @@ node_modules/
 .env
 .env.*
 !.env.example
-server/school.db
+*.db
+*.db-shm
+*.db-wal
+server/school.db*
 server/school.db-*
+server/school.db.backup*
+server/school.db.pre-migration*
 server/backups/
+backups-local/
+logs/
 *.log
 school-auth-update.zip

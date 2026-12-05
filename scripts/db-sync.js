@@ -3,7 +3,10 @@ const path = require("path");
 const sqlite3 = require("sqlite3");
 
 const mode = process.argv[2];
-const dbPath = process.argv[3] || process.env.DB_PATH || path.join(__dirname, "..", "server", "school.db");
+const rawDbPath = process.argv[3] || process.env.DB_PATH || path.join(__dirname, "..", "server", "school.db");
+const dbPath = path.isAbsolute(rawDbPath)
+    ? rawDbPath
+    : path.resolve(__dirname, "..", rawDbPath);
 
 function fail(message) {
     process.stderr.write(`${message}\n`);

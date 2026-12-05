@@ -1150,8 +1150,8 @@ process.on("uncaughtException", (error) => {
 async function start() {
     await db.initDatabase();
 
-    const server = app.listen(config.port, () => {
-        console.log(`School server running at http://localhost:${config.port}`);
+    const server = app.listen(config.port, "0.0.0.0", () => {
+        console.log(`School server running on port ${config.port}`);
     });
 
     function shutdown() {

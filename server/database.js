@@ -9,6 +9,8 @@ let database = null;
 
 function openDatabase() {
     return new Promise((resolve, reject) => {
+        fs.mkdirSync(path.dirname(config.dbPath), { recursive: true });
+
         const db = new sqlite3.Database(config.dbPath, (error) => {
             if (error) {
                 reject(error);
